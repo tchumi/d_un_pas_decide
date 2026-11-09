@@ -1200,7 +1200,39 @@ touché. Reprise : `document/prompts_plans/prompt_POC-016-reprise.md` (réécrit
   `prompt_POC-016-etape7-suite.md`. Aucun code modifié dans cette session.
 - Lancement de l'app **non nécessaire** (pas d'UI, aucun code modifié).
 
+### Run 4, palier 30 (09/11/2026, nouvelle session)
+
+- État vérifié avant : 330 passed, empreinte `f88b86a3…41`, journal `d3bf1938…6d`. **Correction** :
+  il restait **36** profils au lot 1, pas 30 (45/81 lus, et non 51/81 comme noté au run 3).
+- **Lancé par l'utilisateur sans la sauvegarde d'avant run** (proposée, pas encore prise), et
+  **5e lancement du 09/11**, au-delà de D6, contre la recommandation d'attendre le 10/11. Pas de blocage.
+- 30 lus (lot 1, collecte 26/08), 0 vide, 0 échec.
+- Contrôle (`mode=ro`, contre `profils_avant_lecture_run3_2026-11-09.db`, la plus récente) :
+  131 URL, 0 écart hors parcours, **131 `commentaire_client` identiques**, les 15 lus avant le run 3
+  inchangés, les 30 du lot datés au 09/11 avec les longueurs de la sortie, aucun texte sans date,
+  `user_version` 3, `integrity_check` ok, journal inchangé. **Limite** : le texte des 30 lus au
+  run 3 n'a pas de référence (aucune sauvegarde entre run 3 et run 4) ; une réécriture est refusée
+  par le code (`deja_lu`) [Code]. Empreinte : `261d3570fcb770ba0f5936a27f22a012`.
+  **Lus : 75/131 (75/81 du lot 1).**
+- Sauvegarde **après** run (base de contrôle du run 5) : `profils_apres_lecture_run4_2026-11-09.db`
+  et `journal_collecte_apres_lecture_run4_2026-11-09.csv`, MD5 identiques aux originaux.
+- Constats :
+  - **« Tout afficher » : 17/30 sur ce run, 35/75 au total.** Recomptage (fin du texte
+    d'Expérience) : les relevés précédents étaient sous-estimés (8/15 dès les runs 1-2, 18/45 avant
+    ce run, contre 2 et 12 notés). Liste tronquée pour près d'un profil sur deux : étape 8.
+  - Infos vide : Justine Fontaine, MARTINE DELBARRE, Gabriel De Almeida, Renaud PORCHER, Patricia
+    Sartoretti, Raphaëlle Hennebelle, Nathalie RINGENBACH ✨, Sophie Volatier.
+  - **Gabriel De Almeida : 108 car. d'Expérience**, quasi vide ; à regarder avec Charlotte Levêque.
+  - Tous les textes non vides commencent par « Expérience ».
+- **Sauvegardes contenant du texte brut** (étape 11) : `profils_avant_lecture_run2_2026-11-09.db`
+  (5), `profils_avant_lecture_run3_2026-11-09.db` (15), `profils_apres_lecture_run4_2026-11-09.db` (75).
+- Scripts de contrôle dans le scratchpad de session (non versionnés) : à recréer.
+- Fichiers modifiés : `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md`,
+  `prompt_POC-016-etape7-suite.md`. Aucun code modifié.
+- Lancement de l'app **non nécessaire** (pas d'UI, aucun code modifié).
+
 ### Prochain ticket
 
-- **POC-016**, étape 7 suite : run 4 au **palier 30** (code inchangé), **au plus tôt le 10/11**,
-  après une nouvelle sauvegarde datée du 10/11 : les 30 derniers du lot 1 (26/08), puis les 50.
+- **POC-016**, étape 7 suite : run 5 au **palier 30** (code inchangé), **au plus tôt le 10/11**,
+  après une sauvegarde datée du jour **prise avant le lancement** : les 6 derniers du lot 1 (26/08)
+  puis les 24 premiers du lot 2 (07/10) ; ensuite run 6 = les 26 restants.

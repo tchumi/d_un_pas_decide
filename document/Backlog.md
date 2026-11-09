@@ -2248,6 +2248,12 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
 - 09/11/2026 — Un profil daté mais vide des deux rubriques (Charlotte Levêque) n'est **pas repris**
   par `profils_a_lire` ; relecture ciblée ou « vide réel » à trancher à l'étape 8. Listes de postes
   tronquées (« Tout afficher ») sur **12 des 45** profils lus : à traiter à l'étape 8.
+- 09/11/2026 — Run 4 (palier 30) lancé le même jour (5e lancement, au-delà de D6) **sans
+  sauvegarde d'avant run**, par l'utilisateur : 30 lus, 0 vide. Contrôle fait contre la sauvegarde
+  du run 3, sauvegarde prise **après** run. Recomptage : listes tronquées sur **35 des 75** profils
+  lus (le relevé « 12 des 45 » était sous-estimé : 18 des 45) — la page de détail des postes
+  devient un point central de l'étape 8. Gabriel De Almeida : 108 car. d'Expérience, à regarder
+  avec Charlotte Levêque.
 
 ---
 
