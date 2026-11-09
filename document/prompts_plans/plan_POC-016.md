@@ -235,7 +235,8 @@ Constats de lecture :
    deux rubriques → arrêt** (garde-fou contre des sélecteurs cassés ; les 2 restent datés et sont
    signalés). Plus de fenêtre « Coordonnées » ; `--releve` inchangé. Bilan : longueurs, jamais le texte.
 3. **Paliers** : `MAX_PROFILES` 5 → 10 → 20, un commit par palier après un run validé ;
-   2 lancements par jour : règle de procédure, non codée.
+   2 lancements par jour : règle de procédure, non codée. **Révisé le 09/11 par l'utilisateur :
+   palier 30 au lieu de 20, pause de 15 à 45 s entre deux profils** (commit `bc45786`).
 4. **Tests** : sélection (opposés, déjà lus, ordre), écriture (date sur vide, aucune autre colonne,
    refus déjà lu / opposé / inconnu, URL normalisée), boucle (blocage, échec, vide, garde-fou, plafond).
 5. **Premier run de 5** : sauvegarde datée (base + journal, MD5), lot nominatif, commande lancée par

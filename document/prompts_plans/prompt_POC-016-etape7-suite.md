@@ -7,16 +7,15 @@ pas tout le repository.
 
 Ticket : POC-016
 Titre : Extraction des rubriques « Expérience » et « Infos » — étape 7, runs suivants
-Objectif : poursuivre la lecture des profils non lus (15/131 lus le 09/11), palier 30, lot 1
-(81) d'abord puis les 50 du 07/10, avec sauvegarde et contrôle à chaque run.
+Objectif : poursuivre la lecture des profils non lus (45/131 lus le 09/11), palier 30 : run 4 =
+les 30 derniers du lot 1 (collecte 26/08), puis les 50 du 07/10, avec sauvegarde et contrôle à
+chaque run.
 
 Critères (étape 7) : inchangés, voir `plan_POC-016.md`, « Étape 7 ». Le code est fait et a tourné en
-réel deux fois (5 puis 10 lus, 0 vide).
+réel trois fois (5, 10 puis 30 lus ; 1 vide au total).
 
-Déjà en place (commit `bc45786`, décision de l'utilisateur du 09/11) : `MAX_PROFILES = 30` et
-`PAUSE_ENTRE_PROFILS = (15.0, 45.0)` s avant chaque profil sauf le premier (environ 15 à 30 min
-pour 30 profils). Prochain lot : les 30 suivants du lot 1 (fin du 03/07, les 6 du 07/07, 14 du
-26/08) ; après lui, 51/81 du lot 1 lus.
+Déjà en place (commit `bc45786`) : `MAX_PROFILES = 30` et `PAUSE_ENTRE_PROFILS = (15.0, 45.0)` s.
+Après le run 4 : 81/81 du lot 1 lus (si aucun échec). Lot 2 (50) : 2 runs de 30 puis 20.
 
 La branche attendue est `master` (330 tests).
 
@@ -27,23 +26,22 @@ La branche attendue est `master` (330 tests).
 * lecture seule du magasin pour le lot nominatif et le contrôle
 
 Hors périmètre : signaux et verdict (étape 8), évaluateur (étape 9), `config/scoring_rules.json`,
-exports, toute écriture de `commentaire_client`.
+exports, toute écriture de `commentaire_client`, relecture de Charlotte Levêque (étape 8).
 
 ## Documents à lire en premier
 
 1. `CLAUDE.md`
 2. `document/prompts_plans/plan_POC-016.md` — « Étape 7 »
-3. `document/claude_code/handoff.md` — section 23 (dont « Run 2 »)
+3. `document/claude_code/handoff.md` — section 23 (dont « Run 3 »)
 
 ## État vérifié au 09/11/2026
 
 * Tests : **330 passed**.
-* Magasin : 131 profils, 15 lus, 131 commentaires, `user_version` 3, empreinte
-  `46644c96b91abcc0cd7099645f3afe63`.
-* Lancements du 09/11 : 3 (dont 1 bloqué), au-delà de la limite de 2, par décision de l'utilisateur.
-* Sauvegarde déjà prise le 09/11 pour le run 3 (`profils_avant_lecture_run3_2026-11-09.db`, MD5
-  `46644c96…63`, texte brut de 15 profils) : **à refaire** si le magasin a changé depuis ou si le
-  run est lancé un autre jour.
+* Magasin : 131 profils, 45 lus, 131 commentaires, `user_version` 3, empreinte
+  `f88b86a3b0735026c4b19b01bf6f9f41`. `journal_collecte.csv` : `d3bf1938fafdc22ac82f7a6e6b0c969d`.
+* Lancements du 09/11 : 4 (dont 1 bloqué), au-delà de la limite de 2, par décision de l'utilisateur.
+* Aucune sauvegarde prise pour le run 4 : **à prendre le jour du run**
+  (`profils_avant_lecture_run4_AAAA-MM-JJ.db` + journal, MD5 vérifiés).
 
 ## Interdit
 
@@ -55,14 +53,18 @@ exports, toute écriture de `commentaire_client`.
 
 ## Rappels
 
-* Runs lancés par l'utilisateur : sauvegarde, lot nominatif, commande, sortie collée, contrôle
-  ligne à ligne contre la sauvegarde (`mode=ro`), `commentaire_client` compris.
-* Lister les sauvegardes contenant du texte brut (étape 11).
+* Runs lancés par l'utilisateur : sauvegarde, lot nominatif, commande
+  (`uv run python -m source.backend.adapters.scraping.run_poc002`), sortie collée, contrôle ligne à
+  ligne contre la sauvegarde (`mode=ro`), `commentaire_client` compris. Afficher les noms avec
+  `sys.stdout.reconfigure(encoding="utf-8")` (emojis, console cp1252 ; `-I` ignore
+  `PYTHONIOENCODING`).
+* Sauvegardes contenant du texte brut (étape 11) : `profils_avant_lecture_run2_2026-11-09.db`,
+  `profils_avant_lecture_run3_2026-11-09.db`, plus celle du run 4.
+* Relever les fins « Tout afficher » (12/45 au 09/11) et les profils vides.
 * Réponses en français, commentaires de code en anglais, affirmations taguées
   [Code] / [Documentation] / [Inférence].
 
 ## Première réponse attendue
 
 Ne modifie aucun fichier. Vérifie la branche, l'état Git, la suite de tests (330) et l'empreinte du
-magasin. Propose la sauvegarde et le lot nominatif du run au palier 30 (code déjà en place), et
-attends la validation.
+magasin. Propose la sauvegarde et le lot nominatif du run 4 au palier 30, et attends la validation.

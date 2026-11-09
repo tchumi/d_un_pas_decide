@@ -2242,6 +2242,12 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   présumés cassés). Une page non chargée n'est pas marquée.
 - 09/11/2026 — Nouveau blocage Cloudflare sur la page d'accueil, avant toute visite (2e, après le
   30/10) ; relance le même jour **par décision de l'utilisateur**, passée sans blocage.
+- 09/11/2026 — Palier porté à **30** (au lieu de 20) et pause de **15 à 45 s** entre deux profils,
+  par décision de l'utilisateur. Run 3 lancé le même jour (4e lancement, au-delà de D6, par
+  décision de l'utilisateur) : 30 lus, 1 vide, sans blocage.
+- 09/11/2026 — Un profil daté mais vide des deux rubriques (Charlotte Levêque) n'est **pas repris**
+  par `profils_a_lire` ; relecture ciblée ou « vide réel » à trancher à l'étape 8. Listes de postes
+  tronquées (« Tout afficher ») sur **12 des 45** profils lus : à traiter à l'étape 8.
 
 ---
 

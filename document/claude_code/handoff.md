@@ -1172,7 +1172,35 @@ touché. Reprise : `document/prompts_plans/prompt_POC-016-reprise.md` (réécrit
   (11 105 car.) et Elsa Dogliotti finissent par « Tout afficher » : **liste de postes tronquée**
   par LinkedIn, à traiter à l'étape 8 (`total_annonce`), la page de détail n'étant pas visitée.
 
+### Run 3, palier 30 (09/11/2026, nouvelle session)
+
+- Décision de l'utilisateur : `MAX_PROFILES = 30`, pause de 15 à 45 s entre deux profils (commit
+  `bc45786`). **330 passed**.
+- Sauvegarde avant run : `profils_avant_lecture_run3_2026-11-09.db` (MD5 `46644c96…63`, texte brut
+  de 15 profils) et `journal_collecte_avant_lecture_run3_2026-11-09.csv` (`d3bf1938…6d`), MD5
+  identiques au magasin juste avant le run.
+- **4e lancement du jour, au-delà de D6, par décision de l'utilisateur.** Pas de blocage.
+- 30 lus (lot 1 : 10 du 03/07, 6 du 07/07, 14 du 26/08), **1 vide**, 0 échec ; garde-fou non
+  déclenché (un seul vide).
+- Contrôle (`mode=ro`, script recréé dans le scratchpad) : 131 URL, 0 écart hors parcours, **131
+  `commentaire_client` identiques**, les 15 déjà lus inchangés, 30 nouveaux datés au 09/11, aucun
+  texte sans date, `user_version` 3, `integrity_check` ok, journal inchangé. Empreinte :
+  `f88b86a3b0735026c4b19b01bf6f9f41`. **Lus : 45/131 (51/81 du lot 1).**
+- Constats :
+  - **Charlotte Levêque** : 0/0 car., datée donc **plus reprise** par `profils_a_lire`. Cause
+    inconnue [Inférence] ; pas l'emoji de l'URL (Angélique LAUMOND en a un et est passée).
+    Relecture ciblée (effacer la date = écriture du magasin, plan requis) ou vide réel : étape 8.
+  - **« Tout afficher » en fin d'Expérience pour 10 sur 30** (12/45 en tout) : liste tronquée,
+    fréquente, à traiter à l'étape 8.
+  - Infos vide : Samir Mourid, Séverine GRAVOT, Alex Ashofteh, Christine Fabayre (rubrique
+    facultative [Inférence]). Tous les textes non vides commencent par « Expérience ».
+- **Sauvegardes contenant du texte brut** (étape 11) : `profils_avant_lecture_run2_2026-11-09.db`
+  (5 profils), `profils_avant_lecture_run3_2026-11-09.db` (15 profils).
+- Fichiers modifiés : `Backlog.md`, `plan_POC-016.md`, `task_list.md`, `handoff.md`, `CLAUDE.md`,
+  `prompt_POC-016-etape7-suite.md`. Aucun code modifié dans cette session.
+- Lancement de l'app **non nécessaire** (pas d'UI, aucun code modifié).
+
 ### Prochain ticket
 
-- **POC-016**, étape 7 suite : run 3 au **palier 20** (commit `MAX_PROFILES = 20`), au plus tôt le
-  10/11, après sauvegarde datée ; jusqu'aux 81 du lot 1, puis les 50.
+- **POC-016**, étape 7 suite : run 4 au **palier 30** (code inchangé), **au plus tôt le 10/11**,
+  après une nouvelle sauvegarde datée du 10/11 : les 30 derniers du lot 1 (26/08), puis les 50.
