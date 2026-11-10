@@ -24,7 +24,7 @@ from source.backend.adapters.scraping.profile_search import clean_profile_url
 
 DEFAULT_DB_PATH = Path("./profils.db")
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Columns carried by a profile dict, in CSV order. Must stay aligned with
 # PROFILE_CSV_FIELDS (csv_export.py) - a unit test guards the alignment.
@@ -54,10 +54,21 @@ PROFILE_COLUMNS = [
 # 03/11/2026). Out of _CHAMPS_COMPLETABLES too: no collection run writes them.
 # date_lecture_parcours is stamped even when both sections read empty -
 # "read, nothing found" is not "not read yet".
+# Complementary reading (POC-016 step 7 bis, schema v4): what the first visit
+# did not show - the full list of positions (/details/experience/) and the
+# paragraphs cut by "… plus". Kept beside the first reading, never over it: the
+# first text and its date stay, and the before / after measure reads both from
+# the same store. Same privacy rule: out of PROFILE_COLUMNS and the exports.
+COMPLEMENT_COLUMNS = [
+    "texte_experience_complet",
+    "texte_infos_complet",
+    "date_lecture_complementaire",
+]
 PARCOURS_COLUMNS = [
     "texte_experience",
     "texte_infos",
     "date_lecture_parcours",
+    *COMPLEMENT_COLUMNS,
 ]
 
 # Fields a collection run may complete on an already-known profile. Neither
@@ -138,7 +149,10 @@ CREATE TABLE IF NOT EXISTS profils (
     statut_coordonnees      TEXT NOT NULL DEFAULT '',
     texte_experience        TEXT NOT NULL DEFAULT '',
     texte_infos             TEXT NOT NULL DEFAULT '',
-    date_lecture_parcours   TEXT NOT NULL DEFAULT ''
+    date_lecture_parcours   TEXT NOT NULL DEFAULT '',
+    texte_experience_complet    TEXT NOT NULL DEFAULT '',
+    texte_infos_complet         TEXT NOT NULL DEFAULT '',
+    date_lecture_complementaire TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -155,6 +169,11 @@ _MIGRATIONS: dict[int, list[str]] = {
         "texte_experience        TEXT NOT NULL DEFAULT ''",
         "texte_infos             TEXT NOT NULL DEFAULT ''",
         "date_lecture_parcours   TEXT NOT NULL DEFAULT ''",
+    ],
+    4: [
+        "texte_experience_complet    TEXT NOT NULL DEFAULT ''",
+        "texte_infos_complet         TEXT NOT NULL DEFAULT ''",
+        "date_lecture_complementaire TEXT NOT NULL DEFAULT ''",
     ],
 }
 
@@ -501,7 +520,7 @@ def enregistrer_lecture_parcours(
     One profile per call and one commit each, so that a run stopped midway
     (block page, crash, Ctrl-C) keeps every profile already read.
 
-    Only the three PARCOURS_COLUMNS are written. date_lecture_parcours is
+    Only the three first-reading columns are written. date_lecture_parcours is
     stamped even when both texts are empty: "read, nothing found" is not
     "not read yet", and the profile must leave the backlog. A profile already
     read is never rewritten - re-reading must be a deliberate decision, not a
@@ -537,6 +556,83 @@ def enregistrer_lecture_parcours(
     )
     conn.commit()
     return LECTURE_ECRITE if curseur.rowcount == 1 else LECTURE_DEJA_LUE
+
+
+def profils_a_completer(conn: sqlite3.Connection, urls: list[str]) -> list[dict[str, str]]:
+    """The listed profiles still due a complementary reading - POC-016 step 7 bis.
+
+    Due: non-objecting, read once (date_lecture_parcours set), never completed
+    (date_lecture_complementaire empty). The scope is a list of URLs chosen
+    beforehand (the provisional verdicts and the empty readings), not a rule
+    of the store: which profiles need the rest of their text is decided by the
+    verdict, computed in core/ and never stored (decision D3). Returned in the
+    order of urls, unknown or not-due URLs left out.
+    """
+    voulues = [clean_profile_url(u) for u in urls]
+    requete = (
+        f"SELECT {', '.join(_COLONNES_A_LIRE)} FROM profils "
+        "WHERE ne_plus_traiter = 0 AND date_lecture_parcours != '' "
+        "AND date_lecture_complementaire = ''"
+    )
+    dues = {
+        row["url"]: {colonne: str(row[colonne]) for colonne in _COLONNES_A_LIRE}
+        for row in conn.execute(requete)
+    }
+    return [dues[u] for u in dict.fromkeys(voulues) if u in dues]
+
+
+LECTURE_NON_LUE = "non_lu"
+LECTURE_DEJA_COMPLETEE = "deja_complete"
+
+
+def enregistrer_lecture_complementaire(
+    conn: sqlite3.Connection,
+    url: str,
+    experience: str,
+    infos: str,
+    date_lecture: str | None = None,
+) -> str:
+    """Write one profile's complementary reading beside the first one, then commit.
+
+    POC-016 step 7 bis. Only the three COMPLEMENT_COLUMNS are written: the
+    first reading (texte_experience, texte_infos, date_lecture_parcours) is
+    never touched, so nothing read on the first visit can be lost. The date is
+    stamped even when both texts are empty, as for the first reading. A profile
+    never read, already completed or objecting is refused.
+
+    Returns one of LECTURE_ECRITE, LECTURE_URL_INCONNUE, LECTURE_OPPOSE,
+    LECTURE_NON_LUE, LECTURE_DEJA_COMPLETEE.
+    """
+    url_propre = clean_profile_url(url)
+    row = conn.execute(
+        "SELECT ne_plus_traiter, date_lecture_parcours, date_lecture_complementaire "
+        "FROM profils WHERE url = :url",
+        {"url": url_propre},
+    ).fetchone()
+    if row is None:
+        return LECTURE_URL_INCONNUE
+    if row["ne_plus_traiter"]:
+        return LECTURE_OPPOSE
+    if not str(row["date_lecture_parcours"] or "").strip():
+        return LECTURE_NON_LUE
+    if str(row["date_lecture_complementaire"] or "").strip():
+        return LECTURE_DEJA_COMPLETEE
+
+    # Guards repeated in the WHERE clause, as in enregistrer_lecture_parcours.
+    curseur = conn.execute(
+        "UPDATE profils SET texte_experience_complet = :experience, "
+        "texte_infos_complet = :infos, date_lecture_complementaire = :jour "
+        "WHERE url = :url AND ne_plus_traiter = 0 AND date_lecture_parcours != '' "
+        "AND date_lecture_complementaire = ''",
+        {
+            "experience": (experience or "").strip(),
+            "infos": (infos or "").strip(),
+            "jour": date_lecture or date.today().isoformat(),
+            "url": url_propre,
+        },
+    )
+    conn.commit()
+    return LECTURE_ECRITE if curseur.rowcount == 1 else LECTURE_DEJA_COMPLETEE
 
 
 def profils_a_enrichir(profils: list[dict[str, str]]) -> list[dict[str, str]]:

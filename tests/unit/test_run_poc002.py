@@ -199,3 +199,11 @@ def test_pause_entre_profils_mais_pas_avant_le_premier(monkeypatch):
     assert pauses.count(run_poc002.PAUSE_ENTRE_PROFILS) == 1
     bas, haut = run_poc002.PAUSE_ENTRE_PROFILS
     assert 10 <= bas < haut <= 60
+
+
+def test_mesure_rubrique_compte_les_plus_sans_rendre_le_texte():
+    from source.backend.adapters.scraping.run_poc002 import mesure_rubrique
+
+    texte = "Coach\nUn long paragraphe\n… plus\nAutre poste\n… plus"
+    assert mesure_rubrique(texte) == (len(texte), 2)
+    assert mesure_rubrique("") == (0, 0)

@@ -172,3 +172,76 @@ def test_main_lit_le_magasin_sans_l_ecrire(tmp_path, monkeypatch, capsys):
     assert hashlib.md5(chemin.read_bytes()).hexdigest() == empreinte
     sortie = capsys.readouterr().out
     assert "Nom u8" not in sortie  # control batch hidden without --controle
+
+
+# --- step 7 bis: complementary reading, before / after ----------------------
+
+EXP_BON_COMPLET_MAUVAIS = EXP_BON + "\nFormateur\nÉcole Exemple · CDI\n2020 - aujourd'hui · 4 ans"
+
+
+def _complete(profil, experience="", infos="", date="2026-11-11"):
+    return {
+        **profil,
+        "texte_experience_complet": experience,
+        "texte_infos_complet": infos,
+        "date_lecture_complementaire": date,
+    }
+
+
+def test_textes_du_parcours_prend_le_complement_rubrique_par_rubrique():
+    profil = _complete(
+        {**_profil("u", "premier", "bon profil"), "texte_infos": "infos premieres"},
+        experience="complet",
+    )
+
+    assert evaluation.textes_du_parcours(profil) == ("complet", "infos premieres")
+    assert evaluation.textes_du_parcours(profil, avec_complement=False) == (
+        "premier",
+        "infos premieres",
+    )
+
+
+def test_complement_sans_date_est_ignore():
+    profil = _complete(_profil("u", "premier", "bon profil"), experience="complet", date="")
+
+    assert evaluation.textes_du_parcours(profil) == ("premier", "")
+
+
+def test_le_complement_change_le_verdict_et_avant_le_retrouve():
+    # u6: client bad, first reading truncated and estimated good (step 7 bis case);
+    # the full list shows a parallel activity.
+    profils = [
+        _complete(p, experience=EXP_BON_COMPLET_MAUVAIS) if p["url"] == "u6" else p
+        for p in PROFILS
+    ]
+
+    apres = {l.url: l for l in mesurer_profils(profils, charger_regles())}
+    avant = {
+        l.url: l for l in mesurer_profils(profils, charger_regles(), avec_complement=False)
+    }
+
+    assert avant["u6"].verdict_estime == VERDICT_BON
+    assert avant["u6"].cas_lecture_complementaire
+    assert apres["u6"].verdict_estime == VERDICT_MAUVAIS
+    assert not apres["u6"].lecture_incomplete
+    assert not apres["u6"].cas_lecture_complementaire
+
+
+def test_main_avant_annonce_la_premiere_lecture_seule(tmp_path, monkeypatch, capsys):
+    chemin = tmp_path / "profils.db"
+    profils = [_complete(p, experience=EXP_BON_COMPLET_MAUVAIS) for p in PROFILS[:1]]
+    colonnes = list(profils[0])
+    conn = sqlite3.connect(chemin)
+    conn.execute(f"CREATE TABLE profils ({', '.join(c + ' TEXT' for c in colonnes)})")
+    conn.executemany(
+        f"INSERT INTO profils VALUES ({', '.join('?' * len(colonnes))})",
+        [[p[c] for c in colonnes] for p in profils],
+    )
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(evaluation, "DEFAULT_DB_PATH", chemin)
+
+    evaluation.main(["--avant"])
+    assert "lecture complementaire : 1 profil(s), IGNOREE" in capsys.readouterr().out
+    evaluation.main([])
+    assert "lecture complementaire : 1 profil(s), prise en compte" in capsys.readouterr().out

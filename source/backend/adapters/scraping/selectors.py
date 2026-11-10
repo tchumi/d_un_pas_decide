@@ -100,6 +100,31 @@ class LinkedInProfileSelectors:
     # a section above is not found.
     SECTION_HEADINGS = "section h2"
 
+    # POC-016 step 7 bis - NOT YET VERIFIED on a live DOM: to be confirmed by
+    # the survey (run_poc002 --releve), which dumps the pages for that purpose.
+    # What the stored text shows (10/11/2026): "… plus" is always a line of its
+    # own (396 times) and "Tout afficher" ends a truncated list (54 profiles).
+    #
+    # "… plus" control, relative to a section: matched on its whole visible
+    # text, never with contains(), so "Afficher plus de postes" stays out. The
+    # header's own "Plus" button is outside the sections this is scoped to.
+    SHOW_MORE_XPATH = (
+        ".//*[self::button or self::a or @role='button']"
+        "[normalize-space(.)='… plus' or normalize-space(.)='…plus'"
+        " or normalize-space(.)='... plus' or normalize-space(.)='plus'"
+        " or normalize-space(.)='… see more' or normalize-space(.)='see more'"
+        " or normalize-space(.)='… more' or normalize-space(.)='more']"
+    )
+    # "Tout afficher" link of a truncated list of positions, relative to the
+    # Experience section, and the detail page it leads to (built from the
+    # profile URL when the link is not found).
+    DETAILS_EXPERIENCE_LINK = 'a[href*="/details/experience"]'
+    DETAILS_EXPERIENCE_PATH = "details/experience/"
+    # The detail page is assumed to carry the same "Expérience" heading; the
+    # survey prints whether it does, and falls back to <main> to measure.
+    DETAILS_EXPERIENCE_SECTION_XPATH = EXPERIENCE_SECTION_XPATH
+    DETAILS_MAIN = "main"
+
     # Pages that mean "stop visiting", not "this profile has no section". The
     # title is the Cloudflare block page observed on 30/10/2026; the URL
     # fragments are LinkedIn's own security and login redirects.

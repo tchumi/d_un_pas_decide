@@ -95,3 +95,79 @@ def test_clean_email_rejects_malformed_value():
     assert clean_email("pas-un-email") == ""
     assert clean_email("marie.dupont@") == ""
     assert clean_email("@example.com") == ""
+
+
+def test_url_details_experience_depuis_l_url_du_profil():
+    assert profile_email.url_details_experience("https://www.linkedin.com/in/marie-dupont/") == (
+        "https://www.linkedin.com/in/marie-dupont/details/experience/"
+    )
+    assert profile_email.url_details_experience(
+        "https://www.linkedin.com/in/marie-dupont?x=1"
+    ) == "https://www.linkedin.com/in/marie-dupont/details/experience/"
+    assert profile_email.url_details_experience("https://www.linkedin.com/feed/") == ""
+    assert profile_email.url_details_experience("") == ""
+
+
+class _Boutons:
+    """Show-more controls that disappear once clicked, or never (stuck=True)."""
+
+    def __init__(self, nombre, stuck=False):
+        self.restants = nombre
+        self.stuck = stuck
+        self.clics = 0
+
+    def count(self):
+        return self.restants
+
+    @property
+    def first(self):
+        return self
+
+    def click(self, timeout=None):
+        self.clics += 1
+        if not self.stuck:
+            self.restants -= 1
+
+
+class _SectionAvecBoutons:
+    def __init__(self, boutons):
+        self.boutons = boutons
+
+    def count(self):
+        return 1
+
+    @property
+    def first(self):
+        return self
+
+    def locator(self, selector):
+        return self.boutons
+
+
+class _PageAvecBoutons:
+    def __init__(self, boutons):
+        self.section = _SectionAvecBoutons(boutons)
+
+    def locator(self, selector):
+        return self.section
+
+
+def test_ouvrir_textes_coupes_clique_chaque_plus(monkeypatch):
+    monkeypatch.setattr(profile_email, "pause_humaine", lambda *a: None)
+    boutons = _Boutons(3)
+
+    assert profile_email.ouvrir_textes_coupes(_PageAvecBoutons(boutons), "//section") == 3
+    assert boutons.restants == 0
+
+
+def test_ouvrir_textes_coupes_s_arrete_sur_un_bouton_sans_effet(monkeypatch):
+    monkeypatch.setattr(profile_email, "pause_humaine", lambda *a: None)
+    boutons = _Boutons(1, stuck=True)
+
+    assert profile_email.ouvrir_textes_coupes(_PageAvecBoutons(boutons), "//section") == (
+        profile_email.MAX_CLICS_PAR_SECTION
+    )
+
+
+def test_ouvrir_textes_coupes_sans_section_ni_erreur():
+    assert profile_email.ouvrir_textes_coupes(_FakePage({}), "//section") == 0

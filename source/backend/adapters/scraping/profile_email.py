@@ -133,3 +133,59 @@ def enrich_profiles_with_email(
         enriched.append({**profile, "email": email})
         pause_humaine(2, 5)
     return enriched
+
+
+# --- POC-016 step 7 bis: the part of the career path the first visit missed ---
+
+# Upper bound on "… plus" clicks in one section: a control that stays in place
+# after a click (no effect) must not loop forever.
+MAX_CLICS_PAR_SECTION = 30
+
+_PROFIL_RACINE = re.compile(r"^(https?://[^/]+/in/[^/?#]+)")
+
+
+def url_details_experience(profile_url: str) -> str:
+    """The positions' detail page of a profile URL, or "" if it is not one."""
+    racine = _PROFIL_RACINE.match(profile_url or "")
+    if not racine:
+        return ""
+    return f"{racine.group(1)}/{LinkedInProfileSelectors.DETAILS_EXPERIENCE_PATH}"
+
+
+def lien_details_experience(page: Page) -> str:
+    """href of the "Tout afficher" link of the Experience section, or "".
+
+    Its presence is what says the list of positions is truncated. Never raises.
+    """
+    try:
+        section = page.locator(f"xpath={LinkedInProfileSelectors.EXPERIENCE_SECTION_XPATH}")
+        if section.count() == 0:
+            return ""
+        lien = section.first.locator(LinkedInProfileSelectors.DETAILS_EXPERIENCE_LINK)
+        if lien.count() == 0:
+            return ""
+        return lien.first.get_attribute("href", timeout=3000) or ""
+    except Exception:
+        return ""
+
+
+def ouvrir_textes_coupes(page: Page, section_xpath: str) -> int:
+    """Click every "… plus" control of a section, returning how many were clicked.
+
+    Re-queried after each click: an opened control disappears or changes its
+    label, so the first match is always the next one to open. Stops at the
+    first click that fails, and after MAX_CLICS_PAR_SECTION. Never raises.
+    """
+    clics = 0
+    try:
+        section = page.locator(f"xpath={section_xpath}")
+        if section.count() == 0:
+            return 0
+        boutons = section.first.locator(f"xpath={LinkedInProfileSelectors.SHOW_MORE_XPATH}")
+        while clics < MAX_CLICS_PAR_SECTION and boutons.count() > 0:
+            boutons.first.click(timeout=3000)
+            clics += 1
+            pause_humaine(0.4, 1.0)
+    except Exception:
+        pass
+    return clics

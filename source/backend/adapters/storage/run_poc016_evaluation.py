@@ -15,6 +15,12 @@ the raw Experience or About text.
 Usage:
     python -m source.backend.adapters.storage.run_poc016_evaluation
     python -m source.backend.adapters.storage.run_poc016_evaluation --controle
+    python -m source.backend.adapters.storage.run_poc016_evaluation --controle --avant
+
+Step 7 bis: a profile read a second time (date_lecture_complementaire set) is
+measured on its complementary text, section by section, the first reading
+standing in for a section the second one left empty. --avant measures on the
+first reading only, for the before / after comparison from the same store.
 
 Run standalone (never via `streamlit run`, see CLAUDE.md rule 6).
 """
@@ -136,7 +142,26 @@ class LigneMesure:
         )
 
 
-def mesurer_profils(profils: list[dict[str, str]], regles: ReglesScoring) -> list[LigneMesure]:
+def textes_du_parcours(profil: dict[str, str], avec_complement: bool = True) -> tuple[str, str]:
+    """(Experience, About) to measure: the complementary reading where there is one.
+
+    Section by section: the second visit sees at least what the first saw, so
+    its text wins; an empty one (detail page not loaded, no About) falls back
+    to the first reading rather than reading as "nothing".
+    """
+    experience = profil.get("texte_experience") or ""
+    infos = profil.get("texte_infos") or ""
+    if not avec_complement or not (profil.get("date_lecture_complementaire") or "").strip():
+        return experience, infos
+    return (
+        profil.get("texte_experience_complet") or experience,
+        profil.get("texte_infos_complet") or infos,
+    )
+
+
+def mesurer_profils(
+    profils: list[dict[str, str]], regles: ReglesScoring, avec_complement: bool = True
+) -> list[LigneMesure]:
     """One LigneMesure per profile whose comment carries a verdict; nothing is modified."""
     scores = scorer_profils(profils, regles)
     retenus = {p["url"] for p in selectionner_profils_interessants(scores, regles=regles)}
@@ -145,9 +170,7 @@ def mesurer_profils(profils: list[dict[str, str]], regles: ReglesScoring) -> lis
         verdict_client = parser_verdict(profil.get("commentaire_client"))
         if verdict_client is None:
             continue
-        signaux = parcours.deriver_signaux(
-            profil.get("texte_experience") or "", profil.get("texte_infos") or ""
-        )
+        signaux = parcours.deriver_signaux(*textes_du_parcours(profil, avec_complement))
         estime = parcours.estimer_verdict(signaux)
         lignes.append(
             LigneMesure(
@@ -317,9 +340,14 @@ def main(arguments: list[str] | None = None) -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     arguments = sys.argv[1:] if arguments is None else arguments
     profils = lire_profils_lecture_seule(DEFAULT_DB_PATH)
-    lignes = mesurer_profils(profils, charger_regles())
+    avec_complement = "--avant" not in arguments
+    lignes = mesurer_profils(profils, charger_regles(), avec_complement=avec_complement)
+    completes = sum(1 for p in profils if (p.get("date_lecture_complementaire") or "").strip())
+    print(f"{len(profils)} profils lus (lecture seule), {len(lignes)} avec un verdict client")
     print(
-        f"{len(profils)} profils lus (lecture seule), {len(lignes)} avec un verdict client\n"
+        f"lecture complementaire : {completes} profil(s), "
+        + ("prise en compte" if avec_complement else "IGNOREE (--avant, premiere lecture seule)")
+        + "\n"
     )
     afficher(lignes, LOT_REGLAGE)
     if "--controle" in arguments:

@@ -9,8 +9,11 @@ from source.backend.adapters.storage.csv_export import (
     export_profiles_to_csv,
 )
 from source.backend.adapters.storage.profile_store import (
+    COMPLEMENT_COLUMNS,
+    LECTURE_DEJA_COMPLETEE,
     LECTURE_DEJA_LUE,
     LECTURE_ECRITE,
+    LECTURE_NON_LUE,
     LECTURE_OPPOSE,
     LECTURE_URL_INCONNUE,
     PARCOURS_COLUMNS,
@@ -21,6 +24,7 @@ from source.backend.adapters.storage.profile_store import (
     STATUT_VALIDE,
     enregistrer_coordonnees_web,
     enregistrer_email_linkedin,
+    enregistrer_lecture_complementaire,
     enregistrer_lecture_parcours,
     enregistrer_profils,
     importer_commentaires_csv,
@@ -29,6 +33,7 @@ from source.backend.adapters.storage.profile_store import (
     mettre_a_jour_scoring,
     migrer_schema,
     ouvrir_magasin,
+    profils_a_completer,
     profils_a_enrichir,
     profils_a_lire,
     profils_a_visiter,
@@ -475,7 +480,7 @@ def test_migration_v3_ajoute_exactement_les_colonnes_du_parcours(tmp_path):
     connexion = _connexion(creer_magasin_v2(tmp_path / "profils.db"))
     try:
         assert migrer_schema(connexion) == PARCOURS_COLUMNS
-        assert connexion.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connexion.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         colonnes = [row["name"] for row in connexion.execute("PRAGMA table_info(profils)")]
         assert colonnes == list(_LIGNE_V2) + PARCOURS_COLUMNS
     finally:
@@ -501,7 +506,7 @@ def test_migration_v3_est_idempotente(tmp_path):
     try:
         assert migrer_schema(connexion) == PARCOURS_COLUMNS
         assert migrer_schema(connexion) == []
-        assert connexion.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connexion.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     finally:
         connexion.close()
 
@@ -513,7 +518,11 @@ def test_migration_v3_complete_un_magasin_migre_en_partie_a_la_main(tmp_path):
     )
     connexion = _connexion(chemin)
     try:
-        assert migrer_schema(connexion) == ["texte_infos", "date_lecture_parcours"]
+        assert migrer_schema(connexion) == [
+            "texte_infos",
+            "date_lecture_parcours",
+            *COMPLEMENT_COLUMNS,
+        ]
     finally:
         connexion.close()
 
@@ -861,3 +870,145 @@ def test_lecture_est_commitee_profil_par_profil(tmp_path):
     finally:
         autre.close()
         conn.close()
+
+
+# --- POC-016 step 7 bis: migration v4, complementary reading -----------------
+
+_V3_EN_PLUS = (
+    "texte_experience TEXT NOT NULL DEFAULT ''",
+    "texte_infos TEXT NOT NULL DEFAULT ''",
+    "date_lecture_parcours TEXT NOT NULL DEFAULT ''",
+)
+
+
+def creer_magasin_v3(chemin):
+    """A v3 store holding one profile already read (first reading filled)."""
+    creer_magasin_v2(chemin, colonnes_en_plus=_V3_EN_PLUS)
+    connexion = sqlite3.connect(chemin)
+    connexion.execute(
+        "UPDATE profils SET texte_experience = 'Coach', texte_infos = 'Infos', "
+        "date_lecture_parcours = '2026-11-09'"
+    )
+    connexion.execute("PRAGMA user_version = 3")
+    connexion.commit()
+    connexion.close()
+    return chemin
+
+
+def test_migration_v4_ajoute_les_colonnes_du_complement_sans_toucher_au_reste(tmp_path):
+    connexion = _connexion(creer_magasin_v3(tmp_path / "profils.db"))
+    try:
+        avant = dict(connexion.execute("SELECT * FROM profils").fetchone())
+        assert migrer_schema(connexion) == COMPLEMENT_COLUMNS
+        assert migrer_schema(connexion) == []
+        assert connexion.execute("PRAGMA user_version").fetchone()[0] == 4
+        apres = dict(connexion.execute("SELECT * FROM profils").fetchone())
+    finally:
+        connexion.close()
+
+    assert {c: apres[c] for c in avant} == avant
+    assert {c: apres[c] for c in COMPLEMENT_COLUMNS} == dict.fromkeys(COMPLEMENT_COLUMNS, "")
+
+
+def test_texte_du_complement_absent_des_exports(conn):
+    assert not set(COMPLEMENT_COLUMNS) & set(PROFILE_CSV_FIELDS)
+    assert set(COMPLEMENT_COLUMNS) <= set(PARCOURS_COLUMNS)
+    enregistrer_profils(conn, [profil()])
+    enregistrer_lecture_parcours(conn, URL_MARIE, "Coach", "", date_lecture="2026-11-09")
+    enregistrer_lecture_complementaire(conn, URL_MARIE, "Coach complet", "", "2026-11-11")
+    assert not set(COMPLEMENT_COLUMNS) & set(lister_profils(conn)[0])
+
+
+def _premiere_lecture(conn, url=URL_MARIE):
+    return tuple(
+        conn.execute(
+            "SELECT texte_experience, texte_infos, date_lecture_parcours FROM profils "
+            "WHERE url = :url",
+            {"url": url},
+        ).fetchone()
+    )
+
+
+def _complement(conn, url=URL_MARIE):
+    return tuple(
+        conn.execute(
+            f"SELECT {', '.join(COMPLEMENT_COLUMNS)} FROM profils WHERE url = :url",
+            {"url": url},
+        ).fetchone()
+    )
+
+
+def test_complement_ecrit_a_cote_sans_toucher_la_premiere_lecture(conn):
+    enregistrer_profils(conn, [profil()])
+    enregistrer_lecture_parcours(conn, URL_MARIE, "Premier", "Infos", date_lecture="2026-11-09")
+    avant = _colonnes_hors_parcours(conn, URL_MARIE)
+
+    statut = enregistrer_lecture_complementaire(
+        conn, URL_MARIE + "?x=1", " Complet ", "Infos completes", date_lecture="2026-11-11"
+    )
+
+    assert statut == LECTURE_ECRITE
+    assert _premiere_lecture(conn) == ("Premier", "Infos", "2026-11-09")
+    assert _complement(conn) == ("Complet", "Infos completes", "2026-11-11")
+    assert _colonnes_hors_parcours(conn, URL_MARIE) == avant
+
+
+def test_complement_vide_pose_quand_meme_la_date(conn):
+    enregistrer_profils(conn, [profil()])
+    enregistrer_lecture_parcours(conn, URL_MARIE, "", "", date_lecture="2026-11-09")
+
+    assert enregistrer_lecture_complementaire(conn, URL_MARIE, "", "", "2026-11-11") == (
+        LECTURE_ECRITE
+    )
+    assert _complement(conn) == ("", "", "2026-11-11")
+    assert profils_a_completer(conn, [URL_MARIE]) == []
+
+
+def test_complement_refuse_un_profil_jamais_lu(conn):
+    enregistrer_profils(conn, [profil()])
+
+    assert enregistrer_lecture_complementaire(conn, URL_MARIE, "x", "", "2026-11-11") == (
+        LECTURE_NON_LUE
+    )
+    assert _complement(conn) == ("", "", "")
+
+
+def test_complement_n_est_jamais_reecrit(conn):
+    enregistrer_profils(conn, [profil()])
+    enregistrer_lecture_parcours(conn, URL_MARIE, "Premier", "", date_lecture="2026-11-09")
+    enregistrer_lecture_complementaire(conn, URL_MARIE, "Complet", "", "2026-11-11")
+
+    statut = enregistrer_lecture_complementaire(conn, URL_MARIE, "Autre", "x", "2026-11-12")
+
+    assert statut == LECTURE_DEJA_COMPLETEE
+    assert _complement(conn) == ("Complet", "", "2026-11-11")
+
+
+def test_complement_refuse_un_oppose_et_une_url_inconnue(conn):
+    enregistrer_profils(conn, [profil()])
+    enregistrer_lecture_parcours(conn, URL_MARIE, "Premier", "", date_lecture="2026-11-09")
+    marquer_ne_plus_traiter(conn, URL_MARIE)
+
+    assert enregistrer_lecture_complementaire(conn, URL_MARIE, "x", "", "2026-11-11") == (
+        LECTURE_OPPOSE
+    )
+    assert enregistrer_lecture_complementaire(conn, URL_JEAN, "x", "", "2026-11-11") == (
+        LECTURE_URL_INCONNUE
+    )
+    assert _complement(conn) == ("", "", "")
+
+
+def test_profils_a_completer_suit_la_liste_et_ecarte_les_non_dus(conn):
+    enregistrer_profils(conn, [profil(), profil(nom="Jean Martin", url=URL_JEAN)])
+    enregistrer_profils(conn, [profil(nom="Paul Durand", url=URL_PAUL)])
+    for url in (URL_MARIE, URL_JEAN):
+        enregistrer_lecture_parcours(conn, url, "Coach", "", date_lecture="2026-11-09")
+    enregistrer_lecture_complementaire(conn, URL_MARIE, "Complet", "", "2026-11-11")
+    # Paul never read: not due. Marie already completed: not due.
+
+    a_completer = profils_a_completer(
+        conn, [URL_PAUL, URL_JEAN + "?x", URL_MARIE, "https://www.linkedin.com/in/inconnu"]
+    )
+
+    assert [p["url"] for p in a_completer] == [URL_JEAN]
+    assert set(a_completer[0]) == {"url", "nom", "titre", "score", "date_collecte"}

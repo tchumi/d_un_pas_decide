@@ -29,6 +29,12 @@ nothing is written, no visit marker is stamped. Its purpose is to check the
 section selectors on a live DOM and whether the signals separate profiles that
 share the same title but not the same verdict.
 
+Step 7 bis (10/11/2026): the survey also measures what the first reading
+missed, still writing nothing - section lengths before and after clicking the
+"… plus" controls (and the network requests those clicks cause), then the
+positions' detail page (/details/experience/), with a page dump at each stage.
+Two page loads per profile.
+
 Usage:
     python -m source.backend.adapters.scraping.run_poc002
     python -m source.backend.adapters.scraping.run_poc002 --releve URL [URL ...]
@@ -47,7 +53,11 @@ from source.backend.adapters.scraping.browser_session import (
 )
 from source.backend.adapters.scraping.profile_email import (
     extract_rubriques_from_profile_page,
+    extract_section_text,
+    lien_details_experience,
+    ouvrir_textes_coupes,
     scroll_profile_page,
+    url_details_experience,
 )
 from source.backend.adapters.scraping.profile_search import clean_profile_url, pause_humaine
 from source.backend.adapters.scraping.selectors import LinkedInProfileSelectors
@@ -60,7 +70,7 @@ from source.backend.adapters.storage.profile_store import (
     profils_a_visiter,
 )
 from source.backend.adapters.storage.run_poc014_evaluation import lire_profils_lecture_seule
-from source.backend.core.parcours import SignauxParcours, deriver_signaux
+from source.backend.core.parcours import SignauxParcours, deriver_signaux, lignes_utiles
 from source.backend.core.profile_scoring import (
     ReglesScoring,
     charger_regles,
@@ -331,13 +341,13 @@ def _afficher_signaux(signaux: SignauxParcours) -> None:
         print(f"      [{etat}] {poste.duree_mois:>3} mois  {poste.libelle[:60]}  {marques}")
 
 
-def _diagnostiquer_page(page, rang: int) -> None:
+def _diagnostiquer_page(page, rang: int, suffixe: str = "") -> None:
     """Print the section headings found and dump the page for selector and parser repair."""
     try:
         titres = page.locator(LinkedInProfileSelectors.SECTION_HEADINGS).all_inner_texts()
         print(f"    titres de section sur la page : {[t.strip() for t in titres]}")
         DUMP_DIR.mkdir(parents=True, exist_ok=True)
-        sortie = DUMP_DIR / f"poc016_releve_{rang}.html"
+        sortie = DUMP_DIR / f"poc016_releve_{rang}{suffixe}.html"
         sortie.write_text(page.content(), encoding="utf-8")
         print(f"    page ecrite dans {sortie} (gitignore, donnees personnelles)")
     except Exception as erreur:
@@ -379,9 +389,101 @@ def main_releve(urls: list[str]) -> None:
             )
             # Always dumped: a section found can still be misread, and the first
             # survey had no page to check for the two profiles it read wrongly.
-            _diagnostiquer_page(page, rang)
+            _diagnostiquer_page(page, rang, "_avant")
             _afficher_signaux(deriver_signaux(rubriques["experience"], rubriques["infos"]))
+            if not _releve_complementaire(page, profil, rang, rubriques):
+                print("    PAGE DE BLOCAGE sur la page de detail : releve arrete, ne pas relancer.")
+                break
             pause_humaine(2, 5)
+
+
+MARQUEUR_TEXTE_COUPE = "… plus"
+
+
+def mesure_rubrique(texte: str) -> tuple[int, int]:
+    """(length, number of "… plus" lines) of a section text - survey output, no text."""
+    lignes = lignes_utiles(texte)
+    return len(texte or ""), sum(1 for ligne in lignes if ligne == MARQUEUR_TEXTE_COUPE)
+
+
+def _compteur_requetes(page) -> tuple[list[int], Callable]:
+    """Count the XHR / fetch requests a page sends while it is listened to."""
+    compte = [0]
+
+    def ecouter(requete) -> None:
+        if requete.resource_type in ("xhr", "fetch"):
+            compte[0] += 1
+
+    page.on("request", ecouter)
+    return compte, ecouter
+
+
+def _releve_complementaire(page, profil: dict[str, str], rang: int, avant: dict[str, str]) -> bool:
+    """Step 7 bis survey of one profile already loaded; False on a block page.
+
+    Prints lengths and counts only. Answers two questions on the live DOM:
+    does "… plus" hide text from inner_text, or is it a CSS cut only (then
+    the first reading already holds the whole text); and does the detail page
+    give the whole list of positions.
+    """
+    sections = (
+        ("Experience", LinkedInProfileSelectors.EXPERIENCE_SECTION_XPATH, "experience"),
+        ("Infos", LinkedInProfileSelectors.ABOUT_SECTION_XPATH, "infos"),
+    )
+    compte, ecouter = _compteur_requetes(page)
+    clics = {nom: ouvrir_textes_coupes(page, xpath) for nom, xpath, _ in sections}
+    pause_humaine(1, 2)
+    page.remove_listener("request", ecouter)
+    for nom, xpath, cle in sections:
+        longueur_avant, plus_avant = mesure_rubrique(avant[cle])
+        longueur_apres, plus_apres = mesure_rubrique(extract_section_text(page, xpath))
+        print(
+            f"    {nom:<10} avant {longueur_avant:>5} car. ({plus_avant} « … plus »)"
+            f" | {clics[nom]} clic(s) | apres {longueur_apres:>5} car. ({plus_apres} « … plus »)"
+            f" | ecart {longueur_apres - longueur_avant:+d}"
+        )
+    print(f"    requetes xhr/fetch pendant les clics : {compte[0]}")
+    _diagnostiquer_page(page, rang, "_apres_clics")
+
+    lien = lien_details_experience(page)
+    print(f"    lien « Tout afficher » vers le detail : {'oui' if lien else 'non'}")
+    cible = url_details_experience(profil["url"])
+    if not cible:
+        print("    URL de detail impossible a construire")
+        return True
+    pause_humaine(3, 6)
+    try:
+        page.goto(cible, timeout=60000)
+    except Exception as erreur:
+        print(f"    page de detail non chargee ({type(erreur).__name__})")
+        return True
+    if page_bloquee(page.url, page.title()):
+        return False
+    pause_humaine(2, 4)
+    scroll_profile_page(page)
+    xpath = LinkedInProfileSelectors.DETAILS_EXPERIENCE_SECTION_XPATH
+    texte = extract_section_text(page, xpath)
+    source = "section Experience"
+    if not texte:
+        texte = extract_section_text(page, f"//{LinkedInProfileSelectors.DETAILS_MAIN}")
+        source = "<main> (section Experience NON trouvee)"
+    longueur, plus = mesure_rubrique(texte)
+    clics_detail = ouvrir_textes_coupes(page, xpath)
+    longueur_ouverte, plus_ouvert = mesure_rubrique(extract_section_text(page, xpath))
+    avant_signaux = deriver_signaux(avant["experience"])
+    detail_signaux = deriver_signaux(texte)
+    annonce = (
+        f" sur {avant_signaux.total_annonce} annonces" if avant_signaux.total_annonce else ""
+    )
+    print(
+        f"    detail ({source}) : {longueur} car. ({plus} « … plus »), "
+        f"{clics_detail} clic(s) -> {longueur_ouverte} car. ({plus_ouvert} « … plus ») | "
+        f"postes lus : profil {avant_signaux.nb_postes}{annonce}, detail {detail_signaux.nb_postes}"
+        f" | « Tout afficher » encore present : {'oui' if detail_signaux.liste_tronquee else 'non'}"
+        f" | url finale {'= detail' if 'details/experience' in page.url else 'AUTRE'}"
+    )
+    _diagnostiquer_page(page, rang, "_detail")
+    return True
 
 
 if __name__ == "__main__":
