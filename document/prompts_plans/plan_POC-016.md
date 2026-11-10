@@ -254,3 +254,49 @@ Constats de lecture :
    l'utilisateur, contrôle en lecture seule contre la sauvegarde (v2 et `commentaire_client`
    identiques, v3 remplies seulement pour les URL lues, `integrity_check`), liste des sauvegardes
    contenant du texte brut tenue pour l'étape 11.
+
+## Étape 8 — Signaux et verdict estimé, plan détaillé (validé le 10/11/2026)
+
+Hors ligne, fonctions pures dans `core/parcours.py`, tests dans `tests/unit/test_parcours.py`.
+Rien d'écrit dans le magasin ; verdict et indicateurs **calculés, non stockés** (D3) ;
+`config/scoring_rules.json` inchangé.
+
+Diagnostic (relevé `mode=ro`, 10/11) : 225 employeurs distincts, 6 contrats « Fonctionnaire ».
+Poste sans dates sous deux formes (titre + « Employeur · Fonctionnaire » sans dates ; titre +
+employeur sans « · » en tête de liste). Postes regroupés : « Employeur », ligne de durée seule,
+puis sous-postes titre + dates. « Formation au coaching » lu à tort comme poste de coach.
+
+1. **Lecteur de postes** : titre = ligne juste avant les dates (ou celle d'avant si elle porte
+   « · », qui est alors « Employeur · contrat ») ; une ligne de durée seule ouvre un groupe dont la
+   ligne précédente est l'employeur des sous-postes ; poste sans dates reconnu sur
+   « X · type de contrat connu » non suivi de dates, ou sur les lignes entre l'en-tête
+   « Expérience » et le premier poste ; « chef d'entreprise » ajouté à la direction ; titre en
+   « Formation… » / « Certification… » : pas un poste de coach. Chaque poste porte `employeur` et
+   `contrat`.
+2. **Signaux** : coach business en activité ; coach de vie ; activité en parallèle (autre poste en
+   cours, sauf chez le même employeur que le coaching) ; ancien dirigeant privé (employeur ni
+   public ni associatif) ; fonction publique (contrat « Fonctionnaire » ou employeur public, un
+   poste suffit, en cours ou passé) ; associatif ; coach récent (< 24 mois, plus long poste de
+   coach business en cours, non cumulé).
+3. **Lecture incomplète** : liste tronquée (« Tout afficher » / total annoncé), Expérience coupée,
+   Infos coupée (ligne finissant par « … plus », hors lignes de compétences).
+4. **Verdict** : aucun poste lu → indéterminé ; (a) aucun poste de coach en cours → rien à voir ;
+   (b) fonction publique, activité en parallèle ou coach de vie → mauvais ; (c) ancien dirigeant
+   privé → excellent ; (d) bon. « Mauvais » toujours sûr ; « rien à voir », « bon », « excellent »
+   **provisoires** si lecture incomplète.
+5. **Tests** (texte synthétique) puis **aperçu en mémoire** sur les 131 : répartition des
+   verdicts, lus en entier / en partie.
+
+Décisions de l'utilisateur (10/11, recommandations acceptées) :
+- **Employeurs publics**, motifs sur la ligne employeur : ministère, Éducation nationale, rectorat,
+  académie, mairie, ville de, commune, département de, conseil départemental / régional, région,
+  agglomération, métropole, communauté de communes, université, lycée, collège, CHU, centre
+  hospitalier, AP-HP, CNFPT, IRA, préfecture, police, gendarmerie, armée, France Travail, Pôle
+  emploi, CAF, CPAM, URSSAF. **Non publics** : EDF, La Poste, CCI Formation, École polytechnique,
+  ENGEES, EM Strasbourg.
+- **Employeurs associatifs** : association, fédération, fondation, ONG, Croix-Rouge, réseau
+  Initiative ; « EHPAD » seul ne suffit pas ; Carrières Club exclu.
+- **Coach de vie** : coach de vie, life coach, coaching de vie, développement personnel,
+  bien-être, parental, holistique ; un coach de vie seul est « mauvais » (b), pas « rien à voir ».
+- **Poste sans dates** : en cours s'il est en tête de liste, terminé sinon [Inférence].
+- **« Rien à voir » sur lecture incomplète** : provisoire.
