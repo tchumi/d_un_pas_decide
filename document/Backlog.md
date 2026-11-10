@@ -2254,6 +2254,10 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   lus (le relevé « 12 des 45 » était sous-estimé : 18 des 45) — la page de détail des postes
   devient un point central de l'étape 8. Gabriel De Almeida : 108 car. d'Expérience, à regarder
   avec Charlotte Levêque.
+- 10/11/2026 — Run 5 (palier 30), sauvegarde prise avant : 30 lus (fin du lot 1, début du lot 2),
+  1 vide (**Aleth Merquiol**, 0/0, 1er profil du lot 2) ; elle rejoint Charlotte Levêque dans la
+  question « relecture ciblée ou vide réel » de l'étape 8. Listes tronquées sur **49 des 105**
+  profils lus.
 
 ---
 

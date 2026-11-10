@@ -1231,8 +1231,40 @@ touché. Reprise : `document/prompts_plans/prompt_POC-016-reprise.md` (réécrit
   `prompt_POC-016-etape7-suite.md`. Aucun code modifié.
 - Lancement de l'app **non nécessaire** (pas d'UI, aucun code modifié).
 
+### Run 5, palier 30 (10/11/2026, nouvelle session)
+
+- État vérifié avant : `master` propre, 330 passed, empreinte `261d3570…12` (= sauvegarde après
+  run 4), journal `d3bf1938…6d`.
+- Sauvegarde **avant** run : `profils_avant_lecture_run5_2026-11-10.db` (MD5 `261d3570…12`, texte
+  brut de 75 profils) et `journal_collecte_avant_lecture_run5_2026-11-10.csv` (`d3bf1938…6d`), MD5
+  identiques aux originaux.
+- **1er lancement du 10/11**, dans la limite de D6. Pas de blocage.
+- 30 lus : les 6 derniers du lot 1 (26/08) et les 24 premiers du lot 2 (07/10), **1 vide**
+  (Aleth Merquiol, 0/0), 0 échec ; garde-fou non déclenché.
+- Contrôle (`mode=ro`, contre la sauvegarde du jour, script recréé dans le scratchpad) : 131 URL,
+  0 écart hors parcours, **131 `commentaire_client` identiques**, les **75 déjà lus inchangés, texte
+  compris**, 30 nouveaux datés au 10/11, ensemble et longueurs identiques à la sortie, aucun texte
+  sans date, `user_version` 3, `integrity_check` ok, journal inchangé. Empreinte :
+  `57fa73ee26fa1c5fd1b00deed69bb278`. **Lus : 105/131 (81/81 du lot 1, 24/50 du lot 2).**
+- Constats :
+  - **Aleth Merquiol** vide des deux rubriques, datée donc plus reprise : à traiter avec Charlotte
+    Levêque à l'étape 8. Les 2 vides ne sont pas consécutifs.
+  - « Tout afficher » en fin d'Expérience : **14/30 sur ce run, 49/105 au total**.
+  - Infos vide : Valérie-Anne LECCIA, Cécile BELOT, Delphine TIBAUDO, Johanna Pereira, Didier RAAS,
+    Alexandra Lechner, André Pons (et Aleth Merquiol).
+  - Expériences courtes mais réelles : André Pons (405), Aparté Cent Trente et Un (427, coach
+    indépendant « Aparté 131 », donc un vrai profil malgré son nom), Alexandra Lechner (673,
+    formatrice IRA de Lille et CNFPT : signal fonction publique).
+  - Tous les textes non vides commencent par « Expérience ».
+- **Sauvegardes contenant du texte brut** (étape 11) : `profils_avant_lecture_run2_2026-11-09.db`
+  (5), `profils_avant_lecture_run3_2026-11-09.db` (15), `profils_apres_lecture_run4_2026-11-09.db`
+  (75), `profils_avant_lecture_run5_2026-11-10.db` (75).
+- Fichiers modifiés : `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md`,
+  `prompt_POC-016-etape7-suite.md`. Aucun code modifié.
+- Lancement de l'app **non nécessaire** (pas d'UI, aucun code modifié).
+
 ### Prochain ticket
 
-- **POC-016**, étape 7 suite : run 5 au **palier 30** (code inchangé), **au plus tôt le 10/11**,
-  après une sauvegarde datée du jour **prise avant le lancement** : les 6 derniers du lot 1 (26/08)
-  puis les 24 premiers du lot 2 (07/10) ; ensuite run 6 = les 26 restants.
+- **POC-016**, étape 7 suite : run 6 au **palier 30** (code inchangé), les **26 derniers du lot 2**
+  (07/10), après une sauvegarde datée du jour **prise avant le lancement**. 2e lancement possible le
+  10/11, sinon le 11/11. Ensuite fin de l'étape 7 (bilan des 131) puis étape 8.
