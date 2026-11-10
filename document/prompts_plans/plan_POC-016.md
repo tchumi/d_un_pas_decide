@@ -336,3 +336,43 @@ Résultats et décisions de fin d'étape (10/11) : aucun réglage sur le lot 1 (
 perdus sont surtout des exceptions du client à sa grille, 8 sur 12) ; contrôle sur le lot 2 ;
 réglage « un stage n'est pas la fonction publique » décidé par l'utilisateur sur un cas du lot 2
 (lot 1 inchangé). Chiffres dans `Backlog.md`, section POC-016. Suite : étape 7 bis, puis étape 10.
+
+## Étape 7 bis — Lecture complémentaire, plan détaillé (validé le 10/11/2026)
+
+État vérifié avant : `master` propre, 373 passed, empreinte `d8796b3e161ed2d8fb767437c18aaec7`,
+journal `d3bf1938fafdc22ac82f7a6e6b0c969d`.
+
+Constats (lecture seule) : sur les 114 profils lus en partie, **47 sont « mauvais »** (critère
+négatif lu : lire la suite ne change pas le verdict) et **67 provisoires**, dont 25 avec liste de
+postes tronquée et 42 avec seulement des « … plus ». « … plus » est toujours une ligne à part (396
+fois) : [Inférence] si ce n'est qu'une coupure CSS, `inner_text` a déjà tout le texte. Les 10 cas
+« client mauvais, estimé à contacter, lecture incomplète » sont tous parmi les 67.
+
+1. **Relevé sans écriture** (`run_poc002 --releve`, 4 profils : Marc Michaud, Myriam Korchi,
+   Jérémy Azoulay, Charlotte Levêque ; 8 pages au plus ; 1 lancement) : longueur des rubriques
+   avant / après clic sur les « … plus », requêtes réseau pendant les clics, visite de
+   `/details/experience/` (postes lus contre total annoncé), dump HTML gitignoré. Sélecteurs
+   centralisés dans `selectors.py`, ajustés sur les dumps.
+2. **Migration v4**, additive, sauvegarde datée avant : `texte_experience_complet`,
+   `texte_infos_complet`, `date_lecture_complementaire`, dans `PARCOURS_COLUMNS` (hors exports,
+   testé).
+3. **Écriture en complément**, jamais en remplacement : `profils_a_completer`,
+   `enregistrer_lecture_complementaire` (profil déjà lu, pas encore complété, non opposé ; garde
+   répétée dans le `WHERE` ; colonnes v3 jamais touchées ; un commit par profil).
+4. **Runs `run_poc002 --complement`** lancés par l'utilisateur : blocage → arrêt, garde-fou des
+   vides, paliers, 2 lancements par jour au plus, sauvegarde datée avant chaque run (magasin +
+   journal, MD5), contrôle `mode=ro` après (131 URL, aucun écart hors colonnes du parcours, 131
+   `commentaire_client` identiques, colonnes v3 inchangées).
+5. **Re-mesure** : `run_poc016_evaluation` lit le texte complémentaire s'il existe ; `--avant`
+   refait la mesure sur la première lecture seule. Mêmes tableaux qu'à l'étape 9 ; le lot 2 a déjà
+   été vu.
+
+Décisions de l'utilisateur (10/11) :
+- Périmètre : les **67 provisoires et les 3 vides (70)** ; réduit aux listes tronquées (environ
+  25 + 3) si le relevé montre que « … plus » n'est qu'une coupure CSS.
+- **Complément** avec migration v4, pas de remplacement : la première lecture et sa date restent.
+- Hors liste initiale, accepté : ajout de la lecture de la page de détail et des « … plus » dans
+  `profile_email.py` (sans modifier l'existant) ; `run_poc016_evaluation.py` modifié pour la
+  re-mesure.
+- Inchangés : `config/scoring_rules.json`, `commentaire_client`, verdict et indicateurs non
+  stockés (D3).
