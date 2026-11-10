@@ -300,3 +300,34 @@ Décisions de l'utilisateur (10/11, recommandations acceptées) :
   bien-être, parental, holistique ; un coach de vie seul est « mauvais » (b), pas « rien à voir ».
 - **Poste sans dates** : en cours s'il est en tête de liste, terminé sinon [Inférence].
 - **« Rien à voir » sur lecture incomplète** : provisoire.
+
+## Étape 9 — Mesure du verdict estimé, plan détaillé (validé le 10/11/2026)
+
+Hors ligne, en mémoire, magasin lu en `mode=ro`. `config/scoring_rules.json` inchangé ; verdict
+et indicateurs calculés, non stockés (D3).
+
+1. **Calcul pur** dans un module voisin, `adapters/storage/run_poc016_evaluation.py`
+   (`run_poc014_evaluation` reste intact ; `lire_profils_lecture_seule` et `parser_verdict`
+   réutilisés) : matrice estimé (5) × client (4) ; décision à contacter / à écarter, excellent à
+   part ; découpage lus en entier / en partie ; décompte « client mauvais, estimé bon ou
+   excellent, lecture incomplète » (décide de l'étape 7 bis) ; même découpage pour les règles v2
+   sur le titre ; désaccords avec leurs motifs, **en console seulement**, sans texte brut.
+2. **Tests** sur profils synthétiques (`tests/unit/test_parcours_evaluation.py`).
+3. **Mesure sur le lot 1** (81, `date_collecte` avant le 07/10/2026) ; le lot 2 (50, collecte du
+   07/10) n'est affiché que sur option explicite, une fois les réglages figés.
+4. **Réglages proposés un par un** sur le lot 1, codés après accord de l'utilisateur, lot 1
+   remesuré.
+5. **Contrôle unique sur le lot 2**, comparé aux règles v2.
+
+Décisions de l'utilisateur (10/11) :
+- « Indéterminé » n'est ni à contacter ni à écarter : colonne à part, hors précision.
+- « Bon » / « excellent » provisoires comptent « à contacter » ; même table donnée sur les seuls
+  lus en entier.
+- Règles v2 : à contacter = score ≥ 60, excellent = score ≥ 80.
+- **Edouard Pierre** : la note est **corrigée dans le magasin** (remplace D7 pour ce profil) :
+  « bon profil (corrigé le 10/11/2026 : annoté « excellent profil » par erreur, reconnu par le
+  client au call du 05/11/2026) ». Sauvegarde prise avant
+  (`_backup_prospection/profils_avant_correction_edouard_2026-11-10.db` + journal, MD5 vérifiés),
+  contrôle : 131 URL, seul écart ce commentaire, `integrity_check` ok, journal inchangé. Nouvelle
+  empreinte : `d8796b3e161ed2d8fb767437c18aaec7`. À surveiller : un ré-import d'Excel client
+  portant l'ancienne note la rétablirait.
