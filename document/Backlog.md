@@ -2319,6 +2319,16 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   propre pour cette règle.
 - 10/11/2026 — **Ordre décidé par l'utilisateur : étape 7 bis (lecture complémentaire) avant la
   présentation**, pour aller au bout de la démarche.
+- 10/11/2026 — **Étape 7 bis, périmètre** : des 114 profils lus en partie, les 47 « mauvais » ne
+  sont pas relus (critère négatif déjà lu, verdict sûr). Relus : les **67 provisoires et les 3
+  vides** ; réduits aux listes tronquées (environ 25 + 3) si le relevé montre que « … plus » n'est
+  qu'une coupure CSS.
+- 10/11/2026 — **Lecture complémentaire en complément, jamais en remplacement** : migration v4
+  (`texte_experience_complet`, `texte_infos_complet`, `date_lecture_complementaire`), hors exports
+  comme le reste du parcours. La première lecture et sa date restent ; la mesure lit le complément
+  rubrique par rubrique, `--avant` la première lecture seule. Migration appliquée après sauvegarde,
+  aucun écart sur les colonnes existantes. Relevé sans écriture (« … plus », page
+  `/details/experience/`) avant tout run d'écriture.
 
 ---
 

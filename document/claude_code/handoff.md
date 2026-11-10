@@ -1419,3 +1419,77 @@ complémentaire (runs réels lancés par l'utilisateur), puis étape 10, présen
 - **POC-016**, étape 7 bis : lecture complémentaire des profils lus en partie (relevé sans écriture,
   puis runs réels lancés par l'utilisateur, plan et sauvegarde). Prompt :
   `document/prompts_plans/prompt_POC-016-etape7bis.md`.
+
+## 26. POC-016 — Étape 7 bis, lecture complémentaire : code et migration v4 (10/11/2026)
+
+**Ticket non terminé.** Code de l'étape 7 bis fait hors ligne, migration v4 appliquée ; aucun run
+LinkedIn. Reprise : `document/prompts_plans/prompt_POC-016-etape7bis-suite.md`.
+
+- État vérifié avant : `master` propre, 373 passed, empreinte `d8796b3e…c7`, journal `d3bf1938…6d`.
+- Constats (lecture seule) : des 114 profils lus en partie, **47 « mauvais »** (critère négatif
+  lu, verdict sûr, non relus) et **67 provisoires** (25 avec liste tronquée, 42 avec seulement des
+  « … plus »). « … plus » est toujours une ligne à part (396 fois) : [Inférence] simple coupure CSS
+  possible, `inner_text` ayant alors déjà tout le texte. Les 10 cas sont parmi les 67.
+- Plan validé (commit `389fb9d`) : périmètre 67 + 3 vides, réduit aux listes tronquées si
+  « … plus » est une coupure CSS ; **complément** (migration v4), pas de remplacement ; ajout dans
+  `profile_email.py` et modification de `run_poc016_evaluation.py` acceptés hors liste.
+- **Code** (commit `b228269`) :
+  - `profile_store.py` : `SCHEMA_VERSION = 4`, `COMPLEMENT_COLUMNS` (dans `PARCOURS_COLUMNS`, donc
+    hors exports) ; `profils_a_completer(conn, urls)` (lu, non complété, non opposé, dans l'ordre de
+    la liste) ; `enregistrer_lecture_complementaire` (n'écrit que les 3 colonnes v4, refuse
+    `non_lu`, `deja_complete`, `oppose`, `inconnu`, garde répétée dans le `WHERE`, un commit).
+  - `run_poc016_evaluation.py` : `textes_du_parcours` (complément rubrique par rubrique, première
+    lecture si le complément est vide) ; option `--avant` ; nombre de profils complétés affiché.
+  - `selectors.py` : `SHOW_MORE_XPATH`, `DETAILS_EXPERIENCE_LINK`, `DETAILS_EXPERIENCE_PATH`,
+    `DETAILS_EXPERIENCE_SECTION_XPATH`, `DETAILS_MAIN` — **non vérifiés sur DOM réel**.
+  - `profile_email.py` (ajout seul) : `url_details_experience`, `lien_details_experience`,
+    `ouvrir_textes_coupes` (borné à 30 clics par section, ne lève jamais).
+  - `run_poc002.py --releve` : après la lecture, clics sur les « … plus », longueurs avant / après,
+    requêtes xhr/fetch pendant les clics, visite de `/details/experience/` (postes lus contre
+    annoncés), dumps `_avant`, `_apres_clics`, `_detail` dans `tests/temp/` ; arrêt sur blocage.
+    **Le mode `--complement` n'est pas encore écrit** : il dépend du relevé.
+- **Tests** : +17 (8 magasin, 4 évaluation, 4 `profile_email`, 1 `run_poc002`) ; 3 tests de
+  migration v3 adaptés (la v3 n'est plus la dernière version). **390 passed, 0 failed.**
+- **Migration v4 appliquée** : sauvegarde `_backup_prospection/profils_avant_migration_v4_2026-11-10.db`
+  (`d8796b3e…c7`) et `journal_collecte_avant_migration_v4_2026-11-10.csv` (`d3bf1938…6d`), MD5
+  vérifiés ; contrôle `mode=ro` : `user_version` 4, `integrity_check` ok, 3 colonnes ajoutées en
+  fin, ordre conservé, 131 URL, **0 écart sur les colonnes existantes, 131 `commentaire_client`
+  identiques**, colonnes v4 vides, journal inchangé. **Empreinte : `fce8560d732355f0ee4d3d43631d51b3`.**
+- `run_poc016_evaluation --controle` après le code : chiffres de l'étape 9 inchangés (lot 1 14/26,
+  lot 2 13/18, cas 7 + 3), « lecture complementaire : 0 profil(s) ».
+- Lancements LinkedIn du 10/11 : 2 (runs 5 et 6) — **relevé le 11/11 au plus tôt** (D6).
+- Fichiers modifiés : `profile_store.py`, `run_poc016_evaluation.py`, `selectors.py`,
+  `profile_email.py`, `run_poc002.py`, `test_profile_store.py`, `test_parcours_evaluation.py`,
+  `test_profile_email.py`, `test_run_poc002.py`, `plan_POC-016.md`, `Backlog.md`, `task_list.md`,
+  `handoff.md`, `CLAUDE.md` ; créé : `prompt_POC-016-etape7bis-suite.md`.
+- Lancement de l'app **non nécessaire** (pas d'UI). En revanche `run_poc002 --releve` a changé de
+  comportement : c'est le relevé ci-dessous qui l'exerce.
+
+### Commande du relevé (à lancer par l'utilisateur, 1 lancement, 8 pages au plus)
+
+```powershell
+uv run python -m source.backend.adapters.scraping.run_poc002 --releve `
+  https://www.linkedin.com/in/marc-michaud-a21605161/ `
+  https://www.linkedin.com/in/myriam-korchi-a830558/ `
+  https://www.linkedin.com/in/j%C3%A9r%C3%A9my-azoulay-7189a8398/ `
+  https://www.linkedin.com/in/charlotte-lev%C3%AAque%F0%9F%94%A5coaching-professionnel-6158a15/
+```
+
+Rien
+n'est écrit dans le magasin (lecture `mode=ro`). Les dumps HTML vont dans `tests/temp/` (données
+personnelles, à supprimer après usage).
+
+### Points de vigilance
+
+- **`run_poc002` sans argument** ouvre le magasin en écriture : 0 profil à lire, mais la migration
+  ne se rejouerait pas (déjà en v4). Ne pas le lancer pour autant.
+- **Sauvegardes contenant du texte brut** (étape 11) : s'ajoute
+  `profils_avant_migration_v4_2026-11-10.db` (131), ainsi que `profils_avant_correction_edouard_2026-11-10.db`.
+- Les sélecteurs de l'étape 7 bis sont des hypothèses : `--complement` ne s'écrit qu'après lecture
+  des dumps du relevé.
+
+### Prochain ticket
+
+- **POC-016**, suite de l'étape 7 bis : relevé (lancé par l'utilisateur), lecture des dumps,
+  sélecteurs corrigés, mode `--complement`, runs réels sur le périmètre, re-mesure avant / après.
+  Prompt : `document/prompts_plans/prompt_POC-016-etape7bis-suite.md`.
