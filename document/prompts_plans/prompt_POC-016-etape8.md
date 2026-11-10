@@ -24,11 +24,14 @@ Critère d'acceptation (étape 8, voir `plan_POC-016.md`, « Actualisation du 05
 * **règle de l'utilisateur (10/11) : ne jamais passer à côté d'un élément éliminatoire situé dans
   la partie non lue.** Détection de la lecture incomplète : liste tronquée (« Tout afficher » en fin
   d'Expérience, 54 profils) et texte coupé (« … plus » en fin de ligne : 96 Expériences, 89 Infos ;
-  seuls 14 profils sur 128 non vides n'ont aucune troncature). Un critère négatif lu → « mauvais »
-  (sûr) ; **sans critère négatif et lecture incomplète → « indéterminé, lecture incomplète »**,
-  jamais « bon » ni « excellent ». Vides et quasi vides → « indéterminé » ;
-* aperçu en mémoire sur les 131 : combien de verdicts sûrs, combien d'indéterminés, pour chiffrer
-  la lecture complémentaire (étape 7 bis, run réel, **à proposer en plan seulement**) ;
+  seuls 14 profils sur 128 non vides n'ont aucune troncature). **Ordre décidé le 10/11 : aller
+  d'abord au bout (étapes 8 et 9) sur le texte déjà lu.** Le verdict est calculé sur la partie lue
+  et accompagné d'un indicateur **« lecture incomplète »** : un critère négatif lu → « mauvais »
+  (sûr) ; « bon » ou « excellent » sur lecture incomplète → **provisoire**. Vides et quasi vides →
+  « indéterminé » ;
+* aperçu en mémoire sur les 131 : répartition des verdicts, lus en entier / en partie. La
+  comparaison avec le client est l'étape 9 (même session si l'étape 8 est validée) ; « afficher la
+  suite » (étape 7 bis, run réel) vient **après la mesure** ;
 * tests unitaires sur texte synthétique (aucun texte réel dans les tests) ;
 * verdict et indicateurs **calculés, non stockés** (D3) ; `config/scoring_rules.json` inchangé.
 

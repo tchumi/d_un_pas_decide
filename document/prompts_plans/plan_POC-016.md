@@ -134,6 +134,10 @@ seulement sont lus sans troncature visible (54 « Tout afficher », 96 Expérien
 « … plus »). Un critère négatif lu suffit pour « mauvais » ; **sans critère négatif, lecture
 incomplète → « indéterminé »**, jamais « bon » ni « excellent ». Lecture complémentaire (étape
 7 bis : relevé, page `/details/experience/`, « … plus ») proposée, à décider.
+**Puis, même jour (utilisateur)** : aller d'abord au bout (étapes 8 et 9) sur le texte déjà lu.
+Verdict calculé sur la partie lue + indicateur « lecture incomplète » (« bon » / « excellent »
+alors provisoires) ; mesure sur 131, lus en entier, lus en partie ; les erreurs « client mauvais,
+estimé bon ou excellent, lecture incomplète » décident de l'étape 7 bis, faite ensuite.
 
 ### Critères d'acceptation modifiés
 

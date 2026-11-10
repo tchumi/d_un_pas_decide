@@ -2274,6 +2274,14 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   « excellent ». Proposition à décider : **étape 7 bis**, lecture complémentaire (relevé sans
   écriture sur les « … plus » et la page `/details/experience/`, puis runs réels sur les profils
   tronqués ; écriture sur des profils déjà lus refusée aujourd'hui par `deja_lu`, plan dédié).
+- 10/11/2026 — **Ordre décidé par l'utilisateur : aller d'abord au bout de la démarche** (étapes 8
+  et 9, comparaison du nouveau verdict avec celui du client) **sur le texte déjà lu** ; « afficher
+  la suite » (étape 7 bis) prévu ensuite. Le verdict est donc calculé sur la partie lue, avec un
+  indicateur **« lecture incomplète »** : un « bon » ou « excellent » sur lecture incomplète est
+  **provisoire**. La mesure est faite sur les 131, sur les profils lus en entier et sur ceux lus en
+  partie ; les cas « client mauvais / estimé bon ou excellent / lecture incomplète » chiffrent
+  l'intérêt de l'étape 7 bis. Remplace, pour les étapes 8 et 9, la règle « sans critère négatif,
+  lecture incomplète → indéterminé ».
 
 ---
 
