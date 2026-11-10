@@ -1465,31 +1465,64 @@ LinkedIn. Reprise : `document/prompts_plans/prompt_POC-016-etape7bis-suite.md`.
 - Lancement de l'app **non nécessaire** (pas d'UI). En revanche `run_poc002 --releve` a changé de
   comportement : c'est le relevé ci-dessous qui l'exerce.
 
-### Commande du relevé (à lancer par l'utilisateur, 1 lancement, 8 pages au plus)
+### Relevé (10/11/2026, même session)
+
+- **3e lancement du 10/11, au-delà de D6, par décision de l'utilisateur** (recommandation : attendre
+  le 11/11). 4 profils, 8 pages, **pas de blocage**, rien écrit ; dumps dans `tests/temp/`
+  (`poc016_releve_[1-4]_{avant,apres_clics,detail}.html`, données personnelles, **à supprimer par
+  l'utilisateur** après usage).
+- **« … plus » = coupure d'affichage** : 5 clics (Marc Michaud 1, Myriam Korchi 3, Jérémy Azoulay
+  1 en Infos), chaque fois −7 car. (l'étiquette seule). Le texte des paragraphes était déjà entier
+  dans le magasin. Requêtes xhr/fetch pendant les clics (6, 23, 27) : activité de fond [Inférence].
+- **Page de détail** : pas de titre « Expérience » ; bloc `div[data-testid^="profile_ExperienceDetailsSection"]`
+  (stable). `<main>` est à proscrire (« Plus de profils pour vous »). Lu hors ligne dans les dumps :
+  Marc Michaud 6 → 10 postes → **mauvais (fonction publique)**, comme le client ; Myriam Korchi 5 →
+  10 → **excellent** (ancien dirigeant privé ; client : mauvais, multi fonction) ; Jérémy Azoulay
+  2 → 2. Pas de bouton de pagination ; 10 postes pour les deux : à surveiller [Inférence].
+- **Charlotte Levêque** : « Il y a un problème » sur la page profil comme sur le détail : vide côté
+  LinkedIn. Elle reste dans le périmètre (échec non marqué attendu).
+- Décisions de l'utilisateur : « … plus » ne rend plus la lecture incomplète ; **« En formation
+  chez … » est une formation** (Jérémy Azoulay → rien à voir ; effet aussi sur Sarah SALLIOU, lot 2,
+  mauvais → rien à voir, décision inchangée) ; périmètre **28 profils** (19 lot 1, 9 lot 2) ; run le
+  11/11.
+- **Code** (commits `3e6bcca` plan, `aa9db12`) : `parcours.py` (`lecture_incomplete`,
+  `_TITRE_FORMATION`) ; `selectors.py` (`DETAILS_EXPERIENCE_SECTION`, hypothèses retirées) ;
+  `profile_email.py` (`extract_details_experience`) ; `run_poc002.py` (`--complement`,
+  `urls_a_completer`, `_lecteur_complement`, garde-fou **2 échecs consécutifs → arrêt** dans
+  `lire_lot`, relevé sur le bloc vérifié). Tests : +6. **396 passed, 0 failed.**
+- **Nouvelle base « avant »** (core corrigé, aucun complément) : lot 1 25 contactés dont 14 (56 %),
+  rappel 54 %, lus en entier 43, cas 4 (Alejandra DROUILLARD, Magali Cattan-Rochat, Marc Michaud,
+  Stéphanie GOYON) ; lot 2 18 dont 13 (72 %), lus en entier 34, cas 1 (Myriam Korchi). Les chiffres
+  de l'étape 9 ne sont plus la référence : `--avant` la recalcule sur le même code.
+- Magasin inchangé depuis la migration : `fce8560d…b3`.
+
+### Commandes du 11/11 (lancées par l'utilisateur)
 
 ```powershell
-uv run python -m source.backend.adapters.scraping.run_poc002 --releve `
-  https://www.linkedin.com/in/marc-michaud-a21605161/ `
-  https://www.linkedin.com/in/myriam-korchi-a830558/ `
-  https://www.linkedin.com/in/j%C3%A9r%C3%A9my-azoulay-7189a8398/ `
-  https://www.linkedin.com/in/charlotte-lev%C3%AAque%F0%9F%94%A5coaching-professionnel-6158a15/
+# 1. Sauvegarde datee (magasin + journal), puis empreintes a comparer
+$j = Get-Date -Format yyyy-MM-dd
+$b = "D:\Documents\Dev\_backup_prospection"
+Copy-Item profils.db "$b\profils_avant_complement_run1_$j.db"
+Copy-Item journal_collecte.csv "$b\journal_collecte_avant_complement_run1_$j.csv"
+Get-FileHash profils.db, "$b\profils_avant_complement_run1_$j.db", journal_collecte.csv, "$b\journal_collecte_avant_complement_run1_$j.csv" -Algorithm MD5 | Format-Table Hash, Path
+
+# 2. Run de lecture complementaire (28 profils, environ 15 a 30 minutes)
+uv run python -m source.backend.adapters.scraping.run_poc002 --complement
 ```
 
-Rien
-n'est écrit dans le magasin (lecture `mode=ro`). Les dumps HTML vont dans `tests/temp/` (données
-personnelles, à supprimer après usage).
+Comparer les empreintes (magasin = sa sauvegarde, `fce8560d…b3` attendu ; journal `d3bf1938…6d`).
+Blocage → arrêt immédiat, noter Ray ID et heure, ne pas relancer.
 
 ### Points de vigilance
 
-- **`run_poc002` sans argument** ouvre le magasin en écriture : 0 profil à lire, mais la migration
-  ne se rejouerait pas (déjà en v4). Ne pas le lancer pour autant.
-- **Sauvegardes contenant du texte brut** (étape 11) : s'ajoute
-  `profils_avant_migration_v4_2026-11-10.db` (131), ainsi que `profils_avant_correction_edouard_2026-11-10.db`.
-- Les sélecteurs de l'étape 7 bis sont des hypothèses : `--complement` ne s'écrit qu'après lecture
-  des dumps du relevé.
+- `--complement` ouvre le magasin en écriture, mais n'écrit que les 3 colonnes v4
+  (`enregistrer_lecture_complementaire`).
+- Myriam Korchi : la liste complète la fait passer à « excellent » contre l'avis du client — la
+  lecture complète peut aussi créer des désaccords. Question pour la présentation.
+- Le « compromis » de l'étape 9 n'est pas affiché par l'évaluateur : à recalculer à la re-mesure.
+- Sauvegardes contenant du texte brut (étape 11) : s'ajoute `profils_avant_migration_v4_2026-11-10.db`.
 
 ### Prochain ticket
 
-- **POC-016**, suite de l'étape 7 bis : relevé (lancé par l'utilisateur), lecture des dumps,
-  sélecteurs corrigés, mode `--complement`, runs réels sur le périmètre, re-mesure avant / après.
-  Prompt : `document/prompts_plans/prompt_POC-016-etape7bis-suite.md`.
+- **POC-016**, suite de l'étape 7 bis : contrôle après le run `--complement`, re-mesure avant /
+  après, puis étape 10. Prompt : `document/prompts_plans/prompt_POC-016-etape7bis-suite.md`.

@@ -2329,6 +2329,11 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   rubrique par rubrique, `--avant` la première lecture seule. Migration appliquée après sauvegarde,
   aucun écart sur les colonnes existantes. Relevé sans écriture (« … plus », page
   `/details/experience/`) avant tout run d'écriture.
+- 10/11/2026 — **Relevé** (4 profils, sans écriture) : « … plus » n'est qu'une coupure d'affichage,
+  le texte des paragraphes était déjà entier ; **seule la liste tronquée cache du texte**, lisible
+  sur la page de détail (6 → 10 et 5 → 10 postes). `lecture_incomplete` = liste tronquée seule.
+  Périmètre ramené à **28 profils**, une page chacun. Décision de l'utilisateur : « En formation
+  chez … » est une formation (formé sans exercer), pas un poste de coach.
 
 ---
 
