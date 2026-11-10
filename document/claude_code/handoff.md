@@ -1375,3 +1375,47 @@ touché. Reprise : `document/prompts_plans/prompt_POC-016-reprise.md` (réécrit
 - **POC-016**, étape 9 (hors ligne) : mesure du verdict estimé contre les annotations du client
   (réglage sur le lot 1, contrôle sur le lot 2, lus en entier / en partie). Prompt :
   `document/prompts_plans/prompt_POC-016-etape9.md`.
+
+## 25. POC-016 — Étape 9, mesure du verdict estimé (10/11/2026)
+
+**Ticket non terminé.** Étape 9 faite (hors ligne) ; prochaine : étape 7 bis, lecture
+complémentaire (runs réels lancés par l'utilisateur), puis étape 10, présentation. Reprise :
+`document/prompts_plans/prompt_POC-016-etape7bis.md`.
+
+- État vérifié avant : `master` propre, 361 passed, empreinte `7dbf676c…3b`, journal `d3bf1938…6d`.
+- Plan validé (commit `2c4464f`) : indéterminé à part, provisoires comptés à contacter, v2 = score
+  ≥ 60 (excellent ≥ 80), lot 2 affiché sur option `--controle` seulement.
+- **Écriture du magasin, décidée par l'utilisateur** : note d'Edouard Pierre corrigée en « bon profil
+  (corrigé le 10/11/2026 : … reconnu par le client au call du 05/11/2026) ». Sauvegarde
+  `_backup_prospection/profils_avant_correction_edouard_2026-11-10.db` +
+  `journal_collecte_avant_correction_edouard_2026-11-10.csv` (MD5 vérifiés) ; contrôle : 131 URL,
+  seul écart ce commentaire, `user_version` 3, `integrity_check` ok, journal inchangé. **Nouvelle
+  empreinte : `d8796b3e161ed2d8fb767437c18aaec7`.**
+- **Code** (commit `e0e3c4f`) : `adapters/storage/run_poc016_evaluation.py` (nouveau, lecture seule,
+  réutilise `lire_profils_lecture_seule` et `parser_verdict` ; matrice 5 × 4, à contacter / à
+  écarter, excellents, lus en entier / en partie, cas 7 bis, motifs × verdict client, désaccords en
+  console sans texte brut) ; `core/parcours.py` : un stage chez un employeur public n'est pas la
+  fonction publique. `run_poc014_evaluation` inchangé.
+- **Tests** : +10 (`test_parcours_evaluation.py`), +2 (`test_parcours.py`). **373 passed, 0 failed.**
+- **Résultats** (détail dans `Backlog.md`) : lot 1 : estimé 54 % de bons parmi 26 contactés (rappel
+  14/26), v2 43 % (rappel 100 %), compromis 75 % (15 bons sur 26) ; lot 2 : estimé 72 % (rappel
+  13/19), v2 46 %, compromis 74 % (14 sur 19). Cas « client mauvais, estimé à contacter, lecture
+  incomplète » : 7 + 3. 18 bons perdus, dont 12 exceptions du client à sa grille.
+- Lancement de l'app **non nécessaire** : pas d'UI ; `parcours.py` modifié, mais son seul autre
+  appelant (`run_poc002 --releve`) ne fait qu'afficher les signaux.
+
+### Points de vigilance
+
+- Le lot 2 a servi à trouver la règle du stage : il n'est plus un contrôle propre pour elle.
+- Une re-mesure après l'étape 7 bis compare sur les mêmes lots : le lot 2 aura été vu deux fois.
+- Les 12 exceptions (Jorand, Baranes, Schuers, Weiler, Zaari, Grangis, Ringenbach, Gaag ; Aparté
+  Cent Trente et Un, Lafforgue, Jambart, Destrez) sont des questions pour la présentation.
+- « Coach de vie » toujours détecté 0 fois ; employeurs publics non listés (HCL, SDIS…) sans effet
+  sur les décisions mesurées.
+- Ré-import d'un Excel client : il pourrait rétablir l'ancienne note d'Edouard Pierre.
+
+### Prochain ticket
+
+- **POC-016**, étape 7 bis : lecture complémentaire des profils lus en partie (relevé sans écriture,
+  puis runs réels lancés par l'utilisateur, plan et sauvegarde). Prompt :
+  `document/prompts_plans/prompt_POC-016-etape7bis.md`.

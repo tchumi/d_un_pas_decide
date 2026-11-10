@@ -2292,6 +2292,33 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   incomplète est **provisoire**, comme « bon » et « excellent » ; « mauvais » est toujours sûr.
   Aperçu sur les 131 : excellent 7, bon 36, mauvais 53, rien à voir 32, indéterminé 3 ; 17 lus en
   entier. Mesure contre les annotations : étape 9.
+- 10/11/2026 — **Note d'Edouard Pierre corrigée dans le magasin** par décision de l'utilisateur
+  (remplace D7 pour ce profil) : « bon profil (corrigé le 10/11/2026 : annoté « excellent profil »
+  par erreur, reconnu par le client au call du 05/11/2026) ». Sauvegarde prise avant, seul écart
+  contrôlé. Un ré-import d'Excel client portant l'ancienne note la rétablirait : à surveiller.
+- 10/11/2026 — **Étape 9 faite** (hors ligne, `run_poc016_evaluation`, lecture seule). Décision à
+  contacter / à écarter : « indéterminé » à part ; « bon » / « excellent » provisoires comptent à
+  contacter ; règles v2 : à contacter = score ≥ 60, excellent = ≥ 80.
+  | | Lot 1 (81, réglage) | Lot 2 (50, contrôle) |
+  |---|---|---|
+  | Verdict estimé : bons ou exc. parmi les contactés | 14/26 (54 %), rappel 14/26 | 13/18 (72 %), rappel 13/19 |
+  | Règles v2 sur le titre | 26/60 (43 %), rappel 100 % | 19/41 (46 %), rappel 100 % |
+  | Compromis : v2 ≥ 60 moins les « mauvais » / « rien à voir » estimés | 15/20 (75 %) | 14/19 (74 %) |
+  | Excellents trouvés (estimé ; v2 ≥ 80) | 2/4 ; 6/21 (6 chez le client) | 0/3 ; 0/7 (2) |
+  | Client mauvais, estimé à contacter, lecture incomplète | 7 | 3 |
+  Le verdict estimé tient hors échantillon ; le compromis est le chiffre le plus stable. Aucune des
+  deux méthodes ne repère bien les excellents. Fonction publique : 12/12 « mauvais » au lot 1, 8/9 au
+  lot 2. **18 bons profils perdus**, dont **12 exceptions du client à sa propre grille** (activité en
+  parallèle : CDI, consultant en évolution professionnelle, mandat bénévole ou associatif ;
+  fonction publique), 2 douteux, 4 erreurs de l'outil (2 coachings absents du texte lu, 2 vides).
+- 10/11/2026 — **Aucun réglage sur le lot 1** : corriger les exceptions irait contre la grille du
+  client, ce serait reproduire le sur-apprentissage de `profil_dirigeant`. Les 12 exceptions sont
+  des questions pour la présentation (étape 10).
+- 10/11/2026 — Réglage décidé par l'utilisateur, **trouvé sur le lot 2** : un **stage** chez un
+  employeur public n'est pas la fonction publique. Lot 1 inchangé ; le lot 2 n'est plus un contrôle
+  propre pour cette règle.
+- 10/11/2026 — **Ordre décidé par l'utilisateur : étape 7 bis (lecture complémentaire) avant la
+  présentation**, pour aller au bout de la démarche.
 
 ---
 

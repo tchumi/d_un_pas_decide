@@ -331,3 +331,8 @@ Décisions de l'utilisateur (10/11) :
   contrôle : 131 URL, seul écart ce commentaire, `integrity_check` ok, journal inchangé. Nouvelle
   empreinte : `d8796b3e161ed2d8fb767437c18aaec7`. À surveiller : un ré-import d'Excel client
   portant l'ancienne note la rétablirait.
+
+Résultats et décisions de fin d'étape (10/11) : aucun réglage sur le lot 1 (les bons profils
+perdus sont surtout des exceptions du client à sa grille, 8 sur 12) ; contrôle sur le lot 2 ;
+réglage « un stage n'est pas la fonction publique » décidé par l'utilisateur sur un cas du lot 2
+(lot 1 inchangé). Chiffres dans `Backlog.md`, section POC-016. Suite : étape 7 bis, puis étape 10.
