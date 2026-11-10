@@ -38,8 +38,8 @@ document/
 ## État actuel
 
 - Branche active : `master` (base `master`)
-- **Dernière session** : POC-016 — étape 7, run 5 au palier 30 (10/11/2026)
-- **Prochain ticket actif** : POC-016 — étape 7, run 6 au palier 30, fin du lot 2 (`document/prompts_plans/prompt_POC-016-etape7-suite.md`)
+- **Dernière session** : POC-016 — étape 7 close, run 6 au palier 30 (10/11/2026)
+- **Prochain ticket actif** : POC-016 — étape 8, signaux de parcours et verdict estimé (`document/prompts_plans/prompt_POC-016-etape8.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

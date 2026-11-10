@@ -1263,8 +1263,55 @@ touché. Reprise : `document/prompts_plans/prompt_POC-016-reprise.md` (réécrit
   `prompt_POC-016-etape7-suite.md`. Aucun code modifié.
 - Lancement de l'app **non nécessaire** (pas d'UI, aucun code modifié).
 
+### Run 6, palier 30, fin de l'étape 7 (10/11/2026, nouvelle session)
+
+- État vérifié avant : `master` propre, 330 passed, empreinte `57fa73ee…78`, journal `d3bf1938…6d`.
+- Sauvegarde **avant** run : `profils_avant_lecture_run6_2026-11-10.db` (MD5 `57fa73ee…78`, texte
+  brut de 105 profils) et `journal_collecte_avant_lecture_run6_2026-11-10.csv` (`d3bf1938…6d`), MD5
+  identiques aux originaux.
+- **2e lancement du 10/11**, dans la limite de D6. Pas de blocage.
+- 26 lus (les 26 derniers du lot 2, 07/10), **1 vide** (Michael HALO, 0/0), 0 échec ; garde-fou non
+  déclenché.
+- Contrôle (`mode=ro`, contre la sauvegarde du jour) : colonnes identiques, 131 URL, 0 écart hors
+  parcours, **131 `commentaire_client` identiques**, les **105 déjà lus inchangés, texte compris**,
+  26 nouveaux datés au 10/11, ensemble et longueurs identiques à la sortie, aucun texte sans date,
+  `user_version` 3, `integrity_check` ok, journal inchangé, **`profils_a_lire` → 0**. Empreinte :
+  `7dbf676c090080275011b0870900b03b`. **Lus : 131/131.**
+- Constats du run : « Tout afficher » 5/26 ; Infos vide pour 9 (dont Michael HALO) ; Expériences
+  courtes mais réelles (un ou deux postes relus) : Tatiana Lienhard (166), Killian ETHEVE (172,
+  McDonald's, responsable de centre de profit : pas coach), Mathieu Destrez Coaching (190, 1er poste
+  **sans dates** : défaut 1 du lecteur de postes), Vincent Fruscione (199, bénévolat en parallèle),
+  Magali LAFAYE (243, monitrice éducatrice en IME : pas coach). Tous les textes non vides
+  commencent par « Expérience ».
+
+### Bilan de l'étape 7 (131 profils)
+
+- 6 runs (5, 10, 30, 30, 30, 26), **131 lus, 0 échec, 0 blocage pendant un run** (1 blocage
+  Cloudflare à l'accueil avant le run 1). Contrôle conforme après chaque run, 131
+  `commentaire_client` identiques à chaque fois. Seule entorse : run 4 lancé sans sauvegarde
+  d'avant run (contrôle contre la précédente).
+- **3 vides des deux rubriques** (Charlotte Levêque, Aleth Merquiol, Michael HALO), jamais
+  consécutifs ; datés, donc plus repris : relecture ciblée ou vide réel, **à trancher à l'étape 8**
+  (effacer une date = écriture du magasin, plan et sauvegarde requis).
+- Expérience non vide : 128 (médiane 1 764 car., max 11 105). Infos non vide : 99 (médiane 1 048,
+  max 2 594) ; 29 profils ont une Expérience sans Infos. Aucune Expérience vide avec Infos remplie.
+- **« Tout afficher » en fin d'Expérience : 54/131** (liste de postes tronquée) : point central de
+  l'étape 8.
+- Expériences de moins de 300 car. : Gabriel De Almeida (108, quasi vide, à regarder avec les 3
+  vides), Anne-Laure F (164), Tatiana Lienhard, Killian ETHEVE, Mathieu Destrez Coaching, Vincent
+  Fruscione, Magali LAFAYE, Jérémy Azoulay (294).
+- Lancements : 09/11 → 5 (dont 1 bloqué ; 3 au-delà de D6 par décision de l'utilisateur) ;
+  10/11 → 2.
+- **Sauvegardes contenant du texte brut** (à couvrir par la suppression de l'étape 11) :
+  `profils_avant_lecture_run2_2026-11-09.db` (5), `profils_avant_lecture_run3_2026-11-09.db` (15),
+  `profils_apres_lecture_run4_2026-11-09.db` (75), `profils_avant_lecture_run5_2026-11-10.db` (75),
+  `profils_avant_lecture_run6_2026-11-10.db` (105), plus le magasin lui-même (131).
+- Fichiers modifiés : `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md` ; créé :
+  `prompt_POC-016-etape8.md`. Aucun code modifié. Tests : 330 passed.
+- Lancement de l'app **non nécessaire** (pas d'UI, aucun code modifié).
+
 ### Prochain ticket
 
-- **POC-016**, étape 7 suite : run 6 au **palier 30** (code inchangé), les **26 derniers du lot 2**
-  (07/10), après une sauvegarde datée du jour **prise avant le lancement**. 2e lancement possible le
-  10/11, sinon le 11/11. Ensuite fin de l'étape 7 (bilan des 131) puis étape 8.
+- **POC-016**, étape 8 (hors ligne) : signaux de parcours et verdict estimé selon la grille,
+  fonctions pures dans `core/`, les 3 défauts du lecteur de postes, les listes tronquées et le sort
+  des 3 vides. Prompt : `document/prompts_plans/prompt_POC-016-etape8.md`.

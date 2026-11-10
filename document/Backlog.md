@@ -2258,6 +2258,12 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   1 vide (**Aleth Merquiol**, 0/0, 1er profil du lot 2) ; elle rejoint Charlotte Levêque dans la
   question « relecture ciblée ou vide réel » de l'étape 8. Listes tronquées sur **49 des 105**
   profils lus.
+- 10/11/2026 — Run 6 (palier 30), sauvegarde prise avant : 26 lus, 1 vide (**Michael HALO**).
+  **Étape 7 close : 131/131 lus**, `profils_a_lire` vide. **3 vides** des deux rubriques (Charlotte
+  Levêque, Aleth Merquiol, Michael HALO) à trancher à l'étape 8 ; listes tronquées sur **54 des
+  131** ; la page de détail des postes n'ayant jamais été visitée, l'étape 8 doit dire si le verdict
+  peut se fonder sur une liste tronquée ou s'il faut une visite supplémentaire (run réel, plan
+  requis).
 
 ---
 
