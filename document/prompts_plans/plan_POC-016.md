@@ -128,6 +128,13 @@ en activité », « quelle que soit la carrière »).
     semaine du 09/11, sans engagement ferme.
 11. **Suppression du texte** dans le délai confirmé, indicateurs figés auparavant.
 
+**Ajout du 10/11/2026 (utilisateur), à la clôture de l'étape 7** : ne jamais passer à côté d'un
+élément éliminatoire situé dans la partie non lue de l'Expérience. 14 profils sur 128 non vides
+seulement sont lus sans troncature visible (54 « Tout afficher », 96 Expériences et 89 Infos avec
+« … plus »). Un critère négatif lu suffit pour « mauvais » ; **sans critère négatif, lecture
+incomplète → « indéterminé »**, jamais « bon » ni « excellent ». Lecture complémentaire (étape
+7 bis : relevé, page `/details/experience/`, « … plus ») proposée, à décider.
+
 ### Critères d'acceptation modifiés
 
 - « Capturées pendant la visite que `run_poc002` fait déjà pour l'email » devient : capturées

@@ -2264,6 +2264,16 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   131** ; la page de détail des postes n'ayant jamais été visitée, l'étape 8 doit dire si le verdict
   peut se fonder sur une liste tronquée ou s'il faut une visite supplémentaire (run réel, plan
   requis).
+- 10/11/2026 — **Règle de l'utilisateur : ne jamais passer à côté d'un élément éliminatoire situé
+  dans la partie non lue de l'Expérience.** Mesure (lecture seule) : sur 128 profils non vides,
+  **14 seulement** sans troncature visible ; 54 listes de postes tronquées (« Tout afficher »,
+  perte certaine), 96 Expériences et 89 Infos avec au moins un « … plus » (perte à vérifier sur le
+  DOM : le texte peut n'être coupé que par CSS). Conséquence pour le verdict estimé : un critère
+  négatif trouvé dans la partie lue suffit (« mauvais », les négatifs l'emportent) ; **sans critère
+  négatif, une lecture incomplète donne « indéterminé, lecture incomplète »**, jamais « bon » ni
+  « excellent ». Proposition à décider : **étape 7 bis**, lecture complémentaire (relevé sans
+  écriture sur les « … plus » et la page `/details/experience/`, puis runs réels sur les profils
+  tronqués ; écriture sur des profils déjà lus refusée aujourd'hui par `deja_lu`, plan dédié).
 
 ---
 

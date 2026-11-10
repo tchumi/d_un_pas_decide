@@ -21,8 +21,14 @@ Critère d'acceptation (étape 8, voir `plan_POC-016.md`, « Actualisation du 05
 * correction des 3 défauts connus du lecteur de postes (`lire_postes`) : poste sans dates ignoré
   (Anne-Laure F, Mathieu Destrez Coaching), postes regroupés sous un employeur mal découpés
   (Christian Boucheny, EDF), « Chef d'entreprise » non reconnu comme direction ;
-* traitement explicite des listes tronquées (« Tout afficher » : 54/131) et des profils vides ou
-  quasi vides : le verdict doit dire « indéterminé » plutôt que deviner ;
+* **règle de l'utilisateur (10/11) : ne jamais passer à côté d'un élément éliminatoire situé dans
+  la partie non lue.** Détection de la lecture incomplète : liste tronquée (« Tout afficher » en fin
+  d'Expérience, 54 profils) et texte coupé (« … plus » en fin de ligne : 96 Expériences, 89 Infos ;
+  seuls 14 profils sur 128 non vides n'ont aucune troncature). Un critère négatif lu → « mauvais »
+  (sûr) ; **sans critère négatif et lecture incomplète → « indéterminé, lecture incomplète »**,
+  jamais « bon » ni « excellent ». Vides et quasi vides → « indéterminé » ;
+* aperçu en mémoire sur les 131 : combien de verdicts sûrs, combien d'indéterminés, pour chiffrer
+  la lecture complémentaire (étape 7 bis, run réel, **à proposer en plan seulement**) ;
 * tests unitaires sur texte synthétique (aucun texte réel dans les tests) ;
 * verdict et indicateurs **calculés, non stockés** (D3) ; `config/scoring_rules.json` inchangé.
 
