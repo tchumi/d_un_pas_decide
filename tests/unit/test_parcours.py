@@ -487,3 +487,25 @@ def test_formation_et_coaching_est_une_offre_pas_une_formation_suivie():
     texte = "Formation et coaching professionnel\nCabinet · Indépendant\n2020 - aujourd’hui · 6 ans"
 
     assert deriver_signaux(texte).coach_en_cours
+
+
+def test_stage_chez_un_employeur_public_n_est_pas_la_fonction_publique():
+    texte = (
+        "Coach entreprise\nCabinet Exemple · Freelance\njanv. 2022 - aujourd'hui · 4 ans\n"
+        "Stage - Assistante administrative\nMairie de Exemple · Stage\n2010 - 2010 · 3 mois"
+    )
+
+    signaux = deriver_signaux(texte)
+
+    assert not signaux.postes[1].public
+    assert not signaux.fonction_publique
+    assert estimer_verdict(signaux).verdict == BON
+
+
+def test_poste_salarie_chez_un_employeur_public_reste_la_fonction_publique():
+    texte = (
+        "Coach entreprise\nCabinet Exemple · Freelance\njanv. 2022 - aujourd'hui · 4 ans\n"
+        "Assistante administrative\nMairie de Exemple · CDD\n2010 - 2012 · 2 ans"
+    )
+
+    assert deriver_signaux(texte).fonction_publique

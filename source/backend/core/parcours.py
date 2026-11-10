@@ -112,6 +112,9 @@ _COACH_DE_VIE = re.compile(
 # A training course is not an activity: "Formation au coaching professionnel".
 # "Formation et coaching" is an offer, not a course.
 _TITRE_FORMATION = re.compile(r"^(?:formation (?:au|aux|a la|a l|en|de|d)\b|certification\b)")
+# An internship is not a public-sector career: a "Stage" at a town hall does
+# not make a coach a civil servant (step 9, user decision of 10/11/2026).
+_STAGE = re.compile(r"^(?:stage|stagiaire|internship|intern)\b")
 # Employer names that say nothing about who the employer is.
 _EMPLOYEUR_GENERIQUE = re.compile(
     r"^(?:auto ?entrepreneure?|micro ?entrepreneure?|freelance|independante?|self employed)?$"
@@ -309,6 +312,7 @@ def _construire_poste(
 ) -> Poste:
     titre = normaliser(libelle)
     formation = bool(_TITRE_FORMATION.match(titre))
+    stage = bool(_STAGE.match(contrat) or _STAGE.match(titre))
     coach = bool(_MOT_COACH.search(description)) and not formation
     if not coach and not formation and _TITRE_STATUT_SEUL.match(titre):
         # Only for a status title: on "DRH" a coaching skill must not hide
@@ -328,7 +332,7 @@ def _construire_poste(
         contrat=contrat,
         date_connue=date_connue,
         formation=formation,
-        public=bool(_EMPLOYEUR_PUBLIC.search(employeur)),
+        public=bool(_EMPLOYEUR_PUBLIC.search(employeur)) and not stage,
         associatif=bool(_EMPLOYEUR_ASSOCIATIF.search(employeur)),
         coach_de_vie=coach and bool(_COACH_DE_VIE.search(description)),
     )
