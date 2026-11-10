@@ -35,9 +35,18 @@ missed, still writing nothing - section lengths before and after clicking the
 positions' detail page (/details/experience/), with a page dump at each stage.
 Two page loads per profile.
 
+POC-016 complementary reading (--complement, step 7 bis): the survey of
+10/11/2026 showed "… plus" hides nothing (a display cut) but "Tout afficher"
+does - the rest of the positions is on /details/experience/. Visited: the
+profiles whose verdict is provisional on a truncated list, and those whose
+first reading came back empty (their profile page is read again too). One
+detail page per profile; written beside the first reading, never over it
+(enregistrer_lecture_complementaire).
+
 Usage:
     python -m source.backend.adapters.scraping.run_poc002
     python -m source.backend.adapters.scraping.run_poc002 --releve URL [URL ...]
+    python -m source.backend.adapters.scraping.run_poc002 --complement
 
 Run standalone (never via `streamlit run`, see CLAUDE.md rule 6).
 """
@@ -52,6 +61,7 @@ from source.backend.adapters.scraping.browser_session import (
     open_browser_session,
 )
 from source.backend.adapters.scraping.profile_email import (
+    extract_details_experience,
     extract_rubriques_from_profile_page,
     extract_section_text,
     lien_details_experience,
@@ -64,13 +74,20 @@ from source.backend.adapters.scraping.selectors import LinkedInProfileSelectors
 from source.backend.adapters.storage.profile_store import (
     DEFAULT_DB_PATH,
     LECTURE_ECRITE,
+    enregistrer_lecture_complementaire,
     enregistrer_lecture_parcours,
     ouvrir_magasin,
+    profils_a_completer,
     profils_a_lire,
     profils_a_visiter,
 )
 from source.backend.adapters.storage.run_poc014_evaluation import lire_profils_lecture_seule
-from source.backend.core.parcours import SignauxParcours, deriver_signaux, lignes_utiles
+from source.backend.core.parcours import (
+    SignauxParcours,
+    deriver_signaux,
+    estimer_verdict,
+    lignes_utiles,
+)
 from source.backend.core.profile_scoring import (
     ReglesScoring,
     charger_regles,
@@ -99,6 +116,11 @@ PAUSE_ENTRE_PROFILS = (15.0, 45.0)
 # already stamped are reported so they can be reset deliberately.
 MAX_VIDES_CONSECUTIFS = 2
 
+# Same idea for pages read but where the expected block is missing (step 7
+# bis, 10/11/2026): one is plausible (LinkedIn's "Il y a un problème"), two in
+# a row more likely mean a broken selector. Nothing is marked for them.
+MAX_ECHECS_CONSECUTIFS = 2
+
 # Outcomes of one profile visit, as returned by a lire_profil callable.
 VISITE_LUE = "lu"
 VISITE_ECHEC = "echec"
@@ -106,6 +128,7 @@ VISITE_BLOQUEE = "bloque"
 
 ARRET_BLOCAGE = "blocage"
 ARRET_VIDES = "vides_consecutifs"
+ARRET_ECHECS = "echecs_consecutifs"
 
 PROFILE_DIR = Path("./browser_profile")
 
@@ -162,12 +185,13 @@ def lire_lot(
     - block page: immediate stop, nothing written for it nor after it
       (decision D5 - never work around a block page);
     - page not loaded: not marked - stamping it would claim "read, nothing
-      found" - and the run goes on;
+      found" - and the run goes on; MAX_ECHECS_CONSECUTIFS in a row stop it;
     - read: written at once, date stamped even when both sections are empty;
       MAX_VIDES_CONSECUTIFS empty ones in a row stop the run.
     """
     bilan = BilanLecture()
     vides_consecutifs = 0
+    echecs_consecutifs = 0
     for rang, profil in enumerate(lot):
         url = profil["url"]
         etat, contenu = lire_profil(profil)
@@ -178,7 +202,13 @@ def lire_lot(
             return bilan
         if etat != VISITE_LUE or not isinstance(contenu, dict):
             bilan.echecs.append(url)
+            echecs_consecutifs += 1
+            if echecs_consecutifs >= MAX_ECHECS_CONSECUTIFS:
+                bilan.arret = ARRET_ECHECS
+                bilan.non_traites = len(lot) - rang - 1
+                return bilan
             continue
+        echecs_consecutifs = 0
 
         experience = str(contenu.get("experience", "") or "").strip()
         infos = str(contenu.get("infos", "") or "").strip()
@@ -241,6 +271,9 @@ def main() -> None:
     if arguments[:1] == ["--releve"]:
         main_releve(arguments[1:])
         return
+    if arguments[:1] == ["--complement"]:
+        main_complement()
+        return
 
     conn = ouvrir_magasin(DEFAULT_DB_PATH)
     try:
@@ -284,6 +317,11 @@ def _afficher_bilan(bilan: BilanLecture) -> None:
         print(
             f"PAGE DE BLOCAGE ({bilan.detail_arret}) : run arrete, "
             f"{bilan.non_traites} profil(s) non traite(s). Ne pas relancer sans en decider."
+        )
+    elif bilan.arret == ARRET_ECHECS:
+        print(
+            f"ARRET : {MAX_ECHECS_CONSECUTIFS} echecs consecutifs (selecteur a verifier), "
+            f"{bilan.non_traites} profil(s) non traite(s). Rien n'est marque pour les echecs."
         )
     elif bilan.arret == ARRET_VIDES:
         print(
@@ -461,15 +499,11 @@ def _releve_complementaire(page, profil: dict[str, str], rang: int, avant: dict[
         return False
     pause_humaine(2, 4)
     scroll_profile_page(page)
-    xpath = LinkedInProfileSelectors.DETAILS_EXPERIENCE_SECTION_XPATH
-    texte = extract_section_text(page, xpath)
-    source = "section Experience"
-    if not texte:
-        texte = extract_section_text(page, f"//{LinkedInProfileSelectors.DETAILS_MAIN}")
-        source = "<main> (section Experience NON trouvee)"
+    texte = extract_details_experience(page)
+    source = "bloc du detail" if texte else "bloc du detail NON trouve"
     longueur, plus = mesure_rubrique(texte)
-    clics_detail = ouvrir_textes_coupes(page, xpath)
-    longueur_ouverte, plus_ouvert = mesure_rubrique(extract_section_text(page, xpath))
+    # "… plus" proved a display cut on 10/11/2026: no click on the detail page.
+    clics_detail, longueur_ouverte, plus_ouvert = 0, longueur, plus
     avant_signaux = deriver_signaux(avant["experience"])
     detail_signaux = deriver_signaux(texte)
     annonce = (
@@ -484,6 +518,119 @@ def _releve_complementaire(page, profil: dict[str, str], rang: int, avant: dict[
     )
     _diagnostiquer_page(page, rang, "_detail")
     return True
+
+
+def urls_a_completer(profils: list[dict[str, str]]) -> list[str]:
+    """Profiles whose first reading may hide an eliminating criterion - step 7 bis.
+
+    Read once, and either nothing came back, or the verdict is provisional on
+    a truncated list of positions. A "mauvais" verdict is never provisional
+    (its negative criterion was read), so it is not visited again. Computed
+    on the fly, never stored (decision D3). Batch 1 first, as profils_a_lire.
+    """
+    urls = []
+    for profil in sorted(profils, key=lambda p: (p.get("date_collecte", ""), p.get("nom", ""))):
+        if not (profil.get("date_lecture_parcours") or "").strip():
+            continue
+        experience = profil.get("texte_experience") or ""
+        infos = profil.get("texte_infos") or ""
+        if not experience.strip() and not infos.strip():
+            urls.append(profil["url"])
+            continue
+        signaux = deriver_signaux(experience, infos)
+        if signaux.liste_tronquee and estimer_verdict(signaux).provisoire:
+            urls.append(profil["url"])
+    return urls
+
+
+def _lecteur_complement(page, vides: set[str]) -> Callable[[dict[str, str]], tuple[str, object]]:
+    """lire_profil for the complementary reading: the detail page of the positions.
+
+    For a profile whose first reading was empty, its profile page is read
+    first (both sections), then the detail page. A detail page without its
+    block is an échec: nothing is written, the profile stays due.
+    """
+    visites = 0
+
+    def charger(url: str) -> str:
+        """VISITE_LUE once loaded, or VISITE_ECHEC / VISITE_BLOQUEE."""
+        try:
+            page.goto(url, timeout=60000)
+        except Exception as erreur:
+            print(f"     page non chargee ({type(erreur).__name__})")
+            return VISITE_ECHEC
+        if page_bloquee(page.url, page.title()):
+            return VISITE_BLOQUEE
+        pause_humaine(2, 4)
+        scroll_profile_page(page)
+        return VISITE_LUE
+
+    def lire_profil(profil: dict[str, str]) -> tuple[str, object]:
+        nonlocal visites
+        if visites:
+            pause_humaine(*PAUSE_ENTRE_PROFILS)
+        visites += 1
+        print(f"  -> {profil['nom']}")
+        rubriques = {"experience": "", "infos": ""}
+        if profil["url"] in vides:
+            etat = charger(profil["url"])
+            if etat != VISITE_LUE:
+                return etat, page.title() if etat == VISITE_BLOQUEE else None
+            rubriques = extract_rubriques_from_profile_page(page)
+            pause_humaine(3, 6)
+        cible = url_details_experience(profil["url"])
+        if not cible:
+            return VISITE_ECHEC, None
+        etat = charger(cible)
+        if etat != VISITE_LUE:
+            return etat, page.title() if etat == VISITE_BLOQUEE else None
+        detail = extract_details_experience(page)
+        if not detail:
+            print("     bloc du detail absent (non marque)")
+            return VISITE_ECHEC, None
+        return VISITE_LUE, {"experience": detail, "infos": rubriques["infos"]}
+
+    return lire_profil
+
+
+def main_complement() -> None:
+    """Complementary reading run (step 7 bis): detail page, written beside the first reading."""
+    profils = lire_profils_lecture_seule(DEFAULT_DB_PATH)
+    urls = urls_a_completer(profils)
+    vides = {
+        p["url"]
+        for p in profils
+        if not (p.get("texte_experience") or "").strip() and not (p.get("texte_infos") or "").strip()
+    }
+    conn = ouvrir_magasin(DEFAULT_DB_PATH)
+    try:
+        a_completer = profils_a_completer(conn, urls)
+        print(
+            f"{len(urls)} profils a completer (provisoires sur liste tronquee, ou vides), "
+            f"dont {len(a_completer)} pas encore completes"
+        )
+        if not a_completer:
+            print("Rien a traiter : toutes les lectures complementaires sont faites.")
+            return
+        lot = a_completer[:MAX_PROFILES]
+        print(f"Lot traite : {len(lot)} profils (plafond MAX_PROFILES={MAX_PROFILES})")
+        for profil in lot:
+            marque = " [vide : page profil relue aussi]" if profil["url"] in vides else ""
+            print(
+                f"  - {profil['nom']} — {_lot_du_profil(profil)}, collecte "
+                f"{profil['date_collecte']} — {profil['url']}{marque}"
+            )
+
+        def ecrire(url: str, experience: str, infos: str) -> str:
+            return enregistrer_lecture_complementaire(conn, url, experience, infos)
+
+        with open_browser_session(PROFILE_DIR) as (context, page):
+            ensure_logged_in(page, context)
+            bilan = lire_lot(lot, _lecteur_complement(page, vides), ecrire)
+
+        _afficher_bilan(bilan)
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":

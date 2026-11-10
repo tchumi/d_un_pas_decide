@@ -110,8 +110,11 @@ _COACH_DE_VIE = re.compile(
     r"|parental|holistique)"
 )
 # A training course is not an activity: "Formation au coaching professionnel".
-# "Formation et coaching" is an offer, not a course.
-_TITRE_FORMATION = re.compile(r"^(?:formation (?:au|aux|a la|a l|en|de|d)\b|certification\b)")
+# "Formation et coaching" is an offer, not a course. "En formation chez X" is
+# a trainee, trained but not practising (step 7 bis, user decision 10/11/2026).
+_TITRE_FORMATION = re.compile(
+    r"^(?:formation (?:au|aux|a la|a l|en|de|d)\b|certification\b|en formation\b)"
+)
 # An internship is not a public-sector career: a "Stage" at a town hall does
 # not make a coach a civil servant (step 9, user decision of 10/11/2026).
 _STAGE = re.compile(r"^(?:stage|stagiaire|internship|intern)\b")
@@ -189,7 +192,11 @@ class SignauxParcours:
 
     @property
     def lecture_incomplete(self) -> bool:
-        return self.liste_tronquee or self.experience_coupee or self.infos_coupee
+        # Only a truncated list of positions hides text. The survey of
+        # 10/11/2026 showed "… plus" is a display cut: inner_text already
+        # holds the whole paragraph, clicking adds nothing (5 clicks, 3
+        # profiles). experience_coupee and infos_coupee stay as indicators.
+        return self.liste_tronquee
 
 
 @dataclass(frozen=True)

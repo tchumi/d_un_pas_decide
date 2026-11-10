@@ -207,3 +207,72 @@ def test_mesure_rubrique_compte_les_plus_sans_rendre_le_texte():
     texte = "Coach\nUn long paragraphe\n… plus\nAutre poste\n… plus"
     assert mesure_rubrique(texte) == (len(texte), 2)
     assert mesure_rubrique("") == (0, 0)
+
+
+# --- step 7 bis: complementary reading ---------------------------------------
+
+
+def test_echecs_consecutifs_arretent_le_run():
+    from source.backend.adapters.scraping import run_poc002
+
+    lot = [{"url": f"u{i}"} for i in range(5)]
+    ecrits = []
+
+    bilan = run_poc002.lire_lot(
+        lot,
+        lambda p: (run_poc002.VISITE_ECHEC, None),
+        lambda url, e, i: ecrits.append(url) or run_poc002.LECTURE_ECRITE,
+    )
+
+    assert bilan.arret == run_poc002.ARRET_ECHECS
+    assert bilan.echecs == ["u0", "u1"]
+    assert bilan.non_traites == 3
+    assert ecrits == []
+
+
+def test_un_profil_lu_remet_le_compteur_d_echecs_a_zero():
+    from source.backend.adapters.scraping import run_poc002
+
+    etats = iter([run_poc002.VISITE_ECHEC, run_poc002.VISITE_LUE, run_poc002.VISITE_ECHEC])
+
+    def lire(profil):
+        etat = next(etats)
+        return etat, {"experience": "Coach", "infos": ""} if etat == run_poc002.VISITE_LUE else None
+
+    bilan = run_poc002.lire_lot(
+        [{"url": "a"}, {"url": "b"}, {"url": "c"}], lire, lambda *a: run_poc002.LECTURE_ECRITE
+    )
+
+    assert bilan.arret == ""
+    assert bilan.echecs == ["a", "c"]
+
+
+_COACH = "Coach\nCabinet · Indépendant\n2015 - aujourd’hui · 11 ans"
+_FORMATEUR = "\nFormateur\nÉcole · CDI\n2018 - aujourd’hui · 7 ans"
+
+
+def _deja_lu(url, experience, infos="", date="2026-07-03"):
+    return {
+        "url": url,
+        "nom": url,
+        "date_collecte": date,
+        "date_lecture_parcours": "2026-11-09",
+        "texte_experience": experience,
+        "texte_infos": infos,
+    }
+
+
+def test_urls_a_completer_provisoires_sur_liste_tronquee_et_vides():
+    from source.backend.adapters.scraping.run_poc002 import urls_a_completer
+
+    profils = [
+        _deja_lu("bon-tronque", _COACH + "\nTout afficher", date="2026-10-07"),
+        _deja_lu("bon-entier", _COACH),
+        _deja_lu("bon-plus-seul", _COACH + "\nUn texte\n… plus", "Infos\n… plus"),
+        _deja_lu("mauvais-tronque", _COACH + _FORMATEUR + "\nTout afficher"),
+        _deja_lu("vide", ""),
+        {**_deja_lu("jamais-lu", ""), "date_lecture_parcours": ""},
+    ]
+
+    assert urls_a_completer(profils) == ["vide", "bon-tronque"]
+

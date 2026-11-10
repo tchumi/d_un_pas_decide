@@ -416,6 +416,31 @@ def test_lecture_incomplete_detectee_sur_les_trois_signes():
     assert signaux.lecture_incomplete
 
 
+def test_plus_seul_n_est_pas_une_lecture_incomplete():
+    # Survey of 10/11/2026: "… plus" is a display cut, the text is all there.
+    signaux = deriver_signaux(
+        "Coach\nCabinet · Indépendant\n2015 - aujourd’hui · 11 ans\nUn long texte\n… plus",
+        "Je coache.\n… plus",
+    )
+
+    assert signaux.experience_coupee and signaux.infos_coupee
+    assert not signaux.lecture_incomplete
+    assert not estimer_verdict(signaux).provisoire
+
+
+def test_en_formation_chez_n_est_pas_un_poste_de_coach():
+    texte = (
+        "En formation chez Coaching Ways France\nCoaching Ways France · Indépendant\n"
+        "sept. 2025 - aujourd’hui · 1 an 3 mois\nCoach professionnel en formation"
+    )
+
+    signaux = deriver_signaux(texte)
+
+    assert not signaux.coach_en_cours
+    assert not signaux.activite_parallele
+    assert estimer_verdict(signaux).verdict == RIEN_A_VOIR
+
+
 def test_ligne_de_competences_n_est_pas_un_texte_coupe():
     assert not deriver_signaux("Coach\n2020 - aujourd’hui\nCoaching et 3 compétences de plus").experience_coupee
 

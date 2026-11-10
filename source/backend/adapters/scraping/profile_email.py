@@ -189,3 +189,18 @@ def ouvrir_textes_coupes(page: Page, section_xpath: str) -> int:
     except Exception:
         pass
     return clics
+
+
+def extract_details_experience(page: Page) -> str:
+    """Visible text of the positions' detail block, or "" - never <main>.
+
+    Same contract as extract_section_text: a missing or unreadable block reads
+    as empty, never raises.
+    """
+    try:
+        bloc = page.locator(LinkedInProfileSelectors.DETAILS_EXPERIENCE_SECTION)
+        if bloc.count() == 0:
+            return ""
+        return bloc.first.inner_text(timeout=3000).strip()
+    except Exception:
+        return ""

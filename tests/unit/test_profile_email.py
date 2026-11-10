@@ -171,3 +171,12 @@ def test_ouvrir_textes_coupes_s_arrete_sur_un_bouton_sans_effet(monkeypatch):
 
 def test_ouvrir_textes_coupes_sans_section_ni_erreur():
     assert profile_email.ouvrir_textes_coupes(_FakePage({}), "//section") == 0
+
+
+def test_detail_des_postes_lu_par_son_bloc_jamais_main():
+    selecteur = LinkedInProfileSelectors.DETAILS_EXPERIENCE_SECTION
+    page = _FakePage({selecteur: _FakeLocator(count=1, text=" Coach\n2020 - aujourd’hui ")})
+
+    assert profile_email.extract_details_experience(page) == "Coach\n2020 - aujourd’hui"
+    assert profile_email.extract_details_experience(_FakePage({})) == ""
+    assert "main" not in selecteur
