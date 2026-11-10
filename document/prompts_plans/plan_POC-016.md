@@ -376,3 +376,20 @@ Décisions de l'utilisateur (10/11) :
   re-mesure.
 - Inchangés : `config/scoring_rules.json`, `commentaire_client`, verdict et indicateurs non
   stockés (D3).
+
+Relevé du 10/11/2026 (3e lancement du jour, au-delà de D6, décision de l'utilisateur ; 4 profils,
+8 pages, sans blocage, rien écrit) et décisions qui en découlent :
+- **« … plus » n'est qu'une coupure d'affichage** : 5 clics sur 3 profils, chaque fois le texte
+  perd la seule étiquette (−7 car.), rien de caché. `lecture_incomplete` ne repose plus que sur la
+  liste tronquée (`core/parcours.py`) ; « coupée » reste un indicateur.
+- **La page de détail donne la liste entière** dans `div[data-testid^="profile_ExperienceDetailsSection"]`
+  (pas de titre « Expérience », jamais `<main>`, qui contient « Plus de profils pour vous ») :
+  Marc Michaud 6 → 10 postes (fonction publique trouvée → mauvais, comme le client), Myriam Korchi
+  5 → 10 (→ excellent, client mauvais), Jérémy Azoulay 2 → 2.
+- Charlotte Levêque : « Il y a un problème » sur les deux pages (vide côté LinkedIn).
+- **« En formation chez … » est une formation**, pas un poste de coach (décision de l'utilisateur,
+  trouvé sur Jérémy Azoulay, lot 1).
+- **Périmètre retenu : 28 profils** (provisoires sur liste tronquée + 3 vides), une page de détail
+  chacun, plus la page profil pour les vides. Un run au palier 30, le 11/11.
+- `--complement` : bloc du détail absent → échec non marqué ; **2 échecs consécutifs → arrêt**
+  (garde-fou ajouté à `lire_lot`, vaut aussi pour la lecture normale).
