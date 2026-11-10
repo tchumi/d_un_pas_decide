@@ -2282,6 +2282,16 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   partie ; les cas « client mauvais / estimé bon ou excellent / lecture incomplète » chiffrent
   l'intérêt de l'étape 7 bis. Remplace, pour les étapes 8 et 9, la règle « sans critère négatif,
   lecture incomplète → indéterminé ».
+- 10/11/2026 — **Étape 8 faite** (hors ligne). Grille codée dans `core/parcours.py`, verdict et
+  indicateurs calculés, non stockés. Validé par l'utilisateur : employeurs publics par motifs sur
+  le nom de l'employeur (ministère, Éducation nationale, collectivités, université, lycée, collège,
+  CHU, CNFPT, IRA, France Travail, CAF, CPAM, URSSAF…), **EDF, La Poste, CCI, écoles d'ingénieurs
+  publiques non comptées** ; associatif : association, fédération, fondation, ONG, Croix-Rouge,
+  réseau Initiative (« EHPAD » seul ne suffit pas) ; un coach de vie seul est « mauvais », pas
+  « rien à voir » ; un poste sans dates en tête de liste est en cours ; « rien à voir » sur lecture
+  incomplète est **provisoire**, comme « bon » et « excellent » ; « mauvais » est toujours sûr.
+  Aperçu sur les 131 : excellent 7, bon 36, mauvais 53, rien à voir 32, indéterminé 3 ; 17 lus en
+  entier. Mesure contre les annotations : étape 9.
 
 ---
 

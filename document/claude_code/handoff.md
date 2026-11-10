@@ -1315,3 +1315,63 @@ touché. Reprise : `document/prompts_plans/prompt_POC-016-reprise.md` (réécrit
 - **POC-016**, étape 8 (hors ligne) : signaux de parcours et verdict estimé selon la grille,
   fonctions pures dans `core/`, les 3 défauts du lecteur de postes, les listes tronquées et le sort
   des 3 vides. Prompt : `document/prompts_plans/prompt_POC-016-etape8.md`.
+
+## 24. POC-016 — Étape 8, signaux de parcours et verdict estimé (10/11/2026)
+
+**Ticket non terminé.** Étape 8 faite (hors ligne) ; prochaine : étape 9, mesure. Reprise :
+`document/prompts_plans/prompt_POC-016-etape9.md`.
+
+- État vérifié avant : `master` propre, 330 passed, empreinte `7dbf676c…3b`, journal `d3bf1938…6d`.
+- Plan validé tel que proposé (listes d'employeurs publics et associatifs, termes « coach de vie »,
+  poste sans dates en tête = en cours, « rien à voir » provisoire sur lecture incomplète), ajouté à
+  `plan_POC-016.md`, section « Étape 8 » (commit `baecef4`).
+- **Code** (`core/parcours.py`, commit `87af792`) :
+  - lecteur de postes : titre = ligne juste au-dessus des dates (ou celle d'avant si elle porte
+    « Employeur · contrat ») ; **postes regroupés** (« Employeur » + durée seule, ou « contrat ·
+    durée », tiret final toléré ; sous-postes « Titre / CDI / dates » ; le groupe se ferme quand sa
+    durée est épuisée [Inférence]) ; **postes sans dates** (« X · contrat » non suivi de dates, ou
+    lignes au-dessus du premier poste ; en cours s'ils sont en tête) ; « Chef d'entreprise » ;
+    « Formation au… » / « Certification… » non comptés comme coach ; chaque `Poste` porte
+    `employeur`, `contrat`, `date_connue`, `public`, `associatif`, `coach_de_vie` ;
+  - signaux : `coach_business_en_cours`, `coach_de_vie`, `activite_parallele` (pas chez le même
+    employeur nommé que le coaching ; « Indépendant » n'est pas un employeur commun),
+    `ancien_dirigeant_prive`, `fonction_publique` (contrat « Fonctionnaire » partout dans le texte,
+    ou employeur public), `associatif`, `coach_recent` (< 24 mois, non cumulé) ; `liste_tronquee`,
+    `experience_coupee`, `infos_coupee`, `lecture_incomplete` ;
+  - `estimer_verdict` → `VerdictEstime(verdict, provisoire, lecture_incomplete, motifs)`.
+    Champs existants conservés : `run_poc002 --releve` (`_afficher_signaux`) inchangé.
+- **Tests** : +31 sur texte synthétique. **361 passed, 0 failed.**
+- **Aperçu en mémoire** (`mode=ro`, scripts dans le scratchpad, rien écrit) : excellent 7, bon 36,
+  mauvais 53, rien à voir 32, indéterminé 3. Lus en entier 17 (14 + les 3 vides), en partie 114 :
+  33 « bon » et 6 « excellent » sont donc **provisoires**. Motifs : activité en parallèle 48,
+  fonction publique 22, pas coach en activité 32, coach récent 17 (indicateur). Anne-Laure F et
+  Mathieu Destrez → mauvais (défaut 1 corrigé) ; Christian Boucheny → bon provisoire (EDF lu en
+  groupe) ; Gabriel De Almeida → rien à voir (un poste de relation client) ; les 3 vides →
+  indéterminé. Empreintes du magasin et du journal inchangées.
+- Défauts trouvés pendant l'aperçu et corrigés dans la session : groupe en tête de liste pris pour
+  un poste sans dates (Sanofi, Nestlé), contrat seul sur sa ligne pris pour un intitulé (Mersen,
+  Secours Catholique), « Formation et coaching » pris pour une formation suivie.
+- Fichiers modifiés : `parcours.py`, `test_parcours.py`, `plan_POC-016.md`, `Backlog.md`,
+  `task_list.md`, `handoff.md`, `CLAUDE.md` ; créé : `prompt_POC-016-etape9.md`.
+- Lancement de l'app **non nécessaire** : pas d'UI ; `parcours.py` n'a pour appelant que l'affichage
+  du mode `--releve`, aucun run réel requis.
+
+### Points de vigilance
+
+- **« Coach de vie » : 0 détection** sur les 131 (lu dans le titre et l'employeur des postes de
+  coach en cours seulement). À vérifier à la mesure : le terme est peut-être dans Infos ou dans les
+  descriptions.
+- **Activité en parallèle : 76 profils** (48 motifs de « mauvais » une fois les « rien à voir » et
+  la fonction publique comptés). Formateur, consultant, enseignant vacataire en sont l'essentiel :
+  c'est le « multicarte » du client, mais la mesure dira si la règle est trop large.
+- Fonction publique : « Pompes funèbres publiques », « Météo France », « DDETS », « Hospices civils
+  de Lyon », « SDIS » ne sont pas dans les motifs (Météo France l'est par son contrat
+  « Fonctionnaire »). Ajout éventuel après la mesure, à valider par l'utilisateur.
+- Les 3 vides restent indéterminés ; relecture ciblée = écriture du magasin, plan et sauvegarde
+  requis (étape 7 bis).
+
+### Prochain ticket
+
+- **POC-016**, étape 9 (hors ligne) : mesure du verdict estimé contre les annotations du client
+  (réglage sur le lot 1, contrôle sur le lot 2, lus en entier / en partie). Prompt :
+  `document/prompts_plans/prompt_POC-016-etape9.md`.
