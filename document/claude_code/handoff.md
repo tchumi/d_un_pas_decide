@@ -1582,3 +1582,42 @@ Blocage → arrêt immédiat, noter Ray ID et heure, ne pas relancer.
 ### Prochain ticket
 
 - **POC-016**, étape 10 : présentation au client. Prompt : `document/prompts_plans/prompt_POC-016-etape10.md`.
+
+## 28. POC-016 — Étape 10, brouillon de présentation au client (11/11/2026)
+
+**Ticket non terminé.** Brouillon rédigé, **non envoyé** : décision de l'utilisateur, le mail part
+avec l'Excel à jour, donc après POC-018. Restent : envoi (par l'utilisateur), puis étape 11.
+
+- État vérifié avant : `master` propre, 396 passed, empreinte `98e9e4dd…7bb`, journal `d3bf1938…6d`.
+- Plan validé et commité (`bfab3b2`, section « Étape 10 » de `plan_POC-016.md`).
+- `run_poc016_evaluation --controle` et `--controle --avant` relancés en lecture seule ; compromis
+  recalculé par un script du scratchpad : avant 15/20 et 14/19, après 14/19 (rappel 54 %) et
+  14/19 (rappel 74 %). Conforme à l'étape 7 bis.
+- **Brouillon** : `document/compte_rendu/2026 11 11 - brouillon mail Michel - resultat du verdict
+  estime (a coller dans Outlook).txt` (dossier **gitignoré** : hors commit). Format texte des
+  mails du 30/10 et du 05/11. Contenu : ce qui a été fait ; trois méthodes par lot (titre seul,
+  verdict de l'outil, combinaison) ; apport de la lecture complète ; ce qui marche / ne marche pas ;
+  réserves ; décisions (note à adopter, combinaison recommandée ; exceptions nommées ; Ringenbach
+  et Gaag à part ; désaccords Drouillard, Goyon, Korchi décrits par indicateurs ; Excel ;
+  conservation au plus tard le 11/12/2026 si ce mail vaut présentation). Aucun texte de profil.
+  La correction d'Edouard Pierre dans le magasin est dite au client.
+- **Le mail annonce déjà l'Excel joint et ses colonnes** (paragraphe d'ouverture et question 4) :
+  à relire si POC-018 retient d'autres colonnes.
+- Points à relire par l'utilisateur avant envoi : « 21 sur 22 » = écartés pour motif fonction
+  publique ; les 4 erreurs ou douteux (Zelmat, Fruscione, Mollier, Larivière-Lucas) non relus,
+  formulation générale ; paliers à 30 et lancements au-delà de 2 par jour non détaillés ; date du
+  11/12/2026 à ajuster selon la date d'envoi.
+- **Constat** : `profils_magasin.csv` / `.xlsx` de la racine datent du 07/10 : 81 annotations sur
+  131 (les 50 du 22/10 et la correction d'Edouard Pierre manquent). Périmés, ni à envoyer ni à
+  ré-importer.
+- Colonnes Excel proposées pour POC-018 : `document/Backlog.md`, section POC-018 (passé P1).
+- Magasin inchangé, `config/scoring_rules.json` inchangé, aucun code modifié.
+- Tests : **396 passed, 0 failed** (inchangé).
+- Fichiers modifiés : `plan_POC-016.md`, `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md` ;
+  créés : le brouillon (gitignoré), `prompt_POC-018.md`.
+- Lancement de l'app **non nécessaire** (documentation seule).
+
+### Prochain ticket
+
+- **POC-018** : verdict estimé et indicateurs dans l'Excel, puis envoi du mail par l'utilisateur.
+  Prompt : `document/prompts_plans/prompt_POC-018.md`.

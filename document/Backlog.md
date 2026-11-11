@@ -2354,6 +2354,24 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   Réserves : le lot 2 avait déjà été vu (réglage du stage, étape 9) et « En formation » a été
   trouvé sur le lot 1 ; les deux lots ne sont donc plus des mesures hors échantillon strictes.
   Aucun réglage, `config/scoring_rules.json` inchangé, verdict non stocké (D3).
+- 11/11/2026 — **Étape 10, brouillon de présentation rédigé** (`document/compte_rendu/2026 11 11 -
+  brouillon mail Michel - resultat du verdict estime (a coller dans Outlook).txt`, gitignoré).
+  Chiffres relancés en lecture seule, compromis recalculé (lot 1 15/20 → 14/19, rappel 58 % →
+  54 % ; lot 2 14/19, rappel 74 %, inchangé). Trois méthodes présentées par lot (titre seul,
+  verdict de l'outil, combinaison) ; **combinaison recommandée** (74 % sur les deux lots, 19
+  contactés au lieu de 60 et 41). Fonction publique : 21 « mauvais » sur 22 écartés pour ce motif ;
+  « pas coach en activité » : 30 sur 34. Excellents : 2 justes sur 9 annoncés (titre ≥ 80 : 6 sur
+  28), 6 des 8 restent à contacter. Bons perdus : 19 sur 45 (11 par la grille appliquée à la
+  lettre, 2 sans poste de coach lu, 2 pages vides, 4 erreurs ou douteux). Questions au client : note
+  à adopter ; exceptions nommées (activité en parallèle : Jorand, Baranes, Schuers, Weiler, Zaari,
+  Grangis, Marquis, Lafforgue, Jambart, Destrez ; fonction publique : Aparté Cent Trente et Un ;
+  à part, aucun poste de coach lu : Ringenbach, Gaag) ; désaccords sur lecture entière
+  (Drouillard, Goyon, Korchi) ; durée de conservation (au plus tard le 11/12/2026 si ce mail vaut
+  présentation, à confirmer par écrit). La correction d'Edouard Pierre dans le magasin est dite au
+  client. **Décision de l'utilisateur : le mail part avec l'Excel à jour (POC-018), pas avant.**
+- 11/11/2026 — Constat : `profils_magasin.csv` / `.xlsx` de la racine datent du 07/10 (fin de
+  POC-008) : 81 annotations sur 131 (les 50 du 22/10 et la correction d'Edouard Pierre manquent).
+  **Périmés : ni à envoyer ni à ré-importer.**
 
 ---
 
@@ -2404,3 +2422,25 @@ scoring (POC-016) va dans une colonne distincte de `commentaire_client`.
 
 **Décisions** :
 - 05/11/2026 — Ticket ouvert, distinct de POC-016 (décision de l'utilisateur).
+- 11/11/2026 — **Passé P2 → P1** : le mail de présentation de POC-016 (étape 10) **part avec
+  l'Excel à jour**, décision de l'utilisateur. Le mail annonce déjà les colonnes ci-dessous ; s'il
+  y a un écart, c'est le mail qu'on corrige avant envoi.
+- 11/11/2026 — **Colonnes proposées** (une par ligne de la grille du client, calculées à l'export
+  comme `departement`, après `commentaire_client` ; à valider au plan) :
+  | Colonne | Valeurs | Source [Code] |
+  |---|---|---|
+  | `verdict_estime` | excellent / bon / mauvais / rien à voir / indéterminé | `estimer_verdict` |
+  | `motif_verdict` | motif décisif (« activité en parallèle »…) | `VerdictEstime.motifs` |
+  | `coach_business_en_cours` | oui / non | `SignauxParcours` |
+  | `anciennete_coach` | années (ex. 1,5) | `anciennete_coach_mois` |
+  | `activite_parallele` | oui / non | `SignauxParcours` |
+  | `fonction_publique` | oui / non | `SignauxParcours` |
+  | `ancien_dirigeant_prive` | oui / non | `SignauxParcours` |
+  | `lecture` | entière / partielle / page vide | `lecture_incomplete`, aucun poste lu |
+  Écartés : `coach_de_vie` (jamais détecté sur 131, une colonne toujours à « non » tromperait),
+  `associatif` (ne joue qu'entre excellent et bon, le motif suffit), décision « à contacter »
+  (question 1 du mail, non tranchée), poste ou employeur déclencheur (extrait du texte brut,
+  contraire à la minimisation promise ; seulement avec l'accord du client).
+  Exigences : le ré-import **accepte et ignore** les colonnes calculées (jamais d'écrasement) ;
+  verdict lu avec le complément (`textes_du_parcours`), comme la mesure ; pas de migration
+  (D3) tant que le texte existe.
