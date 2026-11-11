@@ -38,8 +38,8 @@ document/
 ## État actuel
 
 - Branche active : `master` (base `master`)
-- **Dernière session** : POC-016 — étape 10, brouillon de présentation rédigé, envoi après l'Excel (11/11/2026)
-- **Prochain ticket actif** : POC-018 — verdict estimé et indicateurs dans l'Excel (`document/prompts_plans/prompt_POC-018.md`)
+- **Dernière session** : POC-018 — verdict estimé et indicateurs dans l'Excel, export régénéré (11/11/2026)
+- **Prochain ticket actif** : POC-016 étape 11 — suppression du texte, après envoi du mail et confirmation du client (`document/prompts_plans/prompt_POC-016-etape11.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

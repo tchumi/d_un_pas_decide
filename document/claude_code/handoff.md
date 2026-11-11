@@ -1621,3 +1621,53 @@ avec l'Excel à jour, donc après POC-018. Restent : envoi (par l'utilisateur), 
 
 - **POC-018** : verdict estimé et indicateurs dans l'Excel, puis envoi du mail par l'utilisateur.
   Prompt : `document/prompts_plans/prompt_POC-018.md`.
+
+## 29. POC-018 — Verdict estimé et indicateurs dans l'Excel (11/11/2026)
+
+**Ticket terminé.** L'Excel à jour est prêt à joindre au brouillon de mail de l'étape 10 de POC-016.
+
+- État vérifié avant : `master` propre, 396 passed, empreinte `98e9e4dd…7bb`, journal `d3bf1938…6d`.
+- Plan validé et commité (`eae1163`, `document/prompts_plans/plan_POC-018.md`).
+- **Code** (`8a9002d`) :
+  - `csv_export.py` : 8 colonnes calculées après `commentaire_client` (`COLONNES_PARCOURS`, dans
+    `DERIVED_CSV_FIELDS`) ; `colonnes_parcours(profil)` les calcule depuis le texte transmis,
+    complément compris ; lignes construites sur `PROFILE_CSV_FIELDS` seules (le texte ne peut pas
+    sortir) ; cellules vides pour un profil non lu ou transmis sans texte.
+  - `core/parcours.py` : `textes_du_parcours` déplacé **sans changement** depuis
+    `run_poc016_evaluation` (qui le ré-importe) ; aucune règle modifiée.
+  - `xlsx_export.py` : en-têtes historiques acceptés au retour, chacun exact (17 et 16 colonnes) ;
+    export strict.
+  - `run_poc015.py` : jointure du parcours par URL en `mode=ro` sur `lister_profils` (exclusion
+    `ne_plus_traiter` conservée) ; décompte des verdicts publié.
+  - `profile_store.py` **non modifié**.
+  - Le message de commit dit « 7 indicateurs » : il y en a 6 (+ verdict et motif = 8 colonnes).
+- **Tests** : 411 passed, 0 failed (396 avant, +15) — en-tête, valeurs, complément, page vide,
+  non lu, recalcul, absence de texte brut (CSV et classeur), équivalence avec `mesurer_profils`,
+  ré-import 25 / 17 / 16 colonnes, colonnes retapées jamais écrites, en-tête amputé refusé, export
+  strict. 3 tests existants ajustés au nouvel en-tête (17 → 25, ligne positionnelle, en-tête à 16).
+- **Régénération** par `run_poc015` (lancée par l'agent, lecture seule, aucun LinkedIn) ; anciens
+  `profils_magasin.csv` / `.xlsx` (07/10) copiés avant dans le scratchpad de la session.
+  Contrôle (script du scratchpad, décomptes seulement) : 131 lignes, 25 colonnes, CSV = classeur,
+  131 annotations, Edouard Pierre « bon profil (corrigé…) » → `bon`, **0 verdict divergent sur 131**.
+  Excellent 9, bon 31, mauvais 54, rien à voir 34, indéterminé 3. Texte brut : 44 lignes sur 4 689
+  retrouvées, toutes dans des colonnes antérieures issues de la collecte (`localisation`,
+  `titre`, `email_web`, `site_web`), aucune dans les colonnes calculées.
+- Magasin et journal **inchangés** après régénération (`98e9e4dd…7bb`, `d3bf1938…6d`).
+- **Mail** relu : colonnes annoncées dans le même ordre, chiffres cohérents (9 excellents, 34
+  rien à voir, 3 pages vides) ; non retouché.
+- **Point pour l'étape 11** : les colonnes sont calculées depuis le texte ; supprimer le texte les
+  viderait. Les indicateurs doivent être figés en base avant (migration, plan, sauvegarde), puis
+  l'export lu sur eux. Les sauvegardes contenant du texte brut sont aussi à couvrir.
+- Fichiers modifiés : `csv_export.py`, `xlsx_export.py`, `run_poc015.py`,
+  `run_poc016_evaluation.py`, `core/parcours.py`, `test_csv_export.py`, `test_xlsx_export.py`,
+  `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md` ; créés : `plan_POC-018.md`,
+  `prompt_POC-016-etape11.md`. Régénérés (gitignorés) : `profils_magasin.csv`, `profils_magasin.xlsx`.
+- Lancement de l'app : **oui au sens de la règle** (modules existants modifiés) ; il n'y a pas
+  d'UI, le script concerné (`run_poc015`) a déjà été exécuté et contrôlé.
+
+### Prochain ticket
+
+- **Envoi du mail** par l'utilisateur, avec `profils_magasin.xlsx` joint (ajuster la date du
+  11/12/2026 selon la date d'envoi).
+- Puis **POC-016 étape 11** (suppression du texte), après confirmation écrite du client sur la
+  durée de conservation. Prompt : `document/prompts_plans/prompt_POC-016-etape11.md`.

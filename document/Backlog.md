@@ -2444,3 +2444,54 @@ scoring (POC-016) va dans une colonne distincte de `commentaire_client`.
   Exigences : le ré-import **accepte et ignore** les colonnes calculées (jamais d'écrasement) ;
   verdict lu avec le complément (`textes_du_parcours`), comme la mesure ; pas de migration
   (D3) tant que le texte existe.
+- 11/11/2026 — **Plan validé** (`document/prompts_plans/plan_POC-018.md`) : les 8 colonnes
+  ci-dessus retenues telles quelles ; `textes_du_parcours` déplacé sans changement dans
+  `core/parcours.py` (un adaptateur ne dépend pas d'un script `run_*`, et aucune duplication) ;
+  valeurs précisées ci-dessous ; les scripts qui ne passent pas le texte (`run_poc001`, `003`,
+  `004`) laissent les 8 colonnes vides.
+
+### Réalisation du 11/11/2026
+
+**Ce qui est livré** : l'export (CSV et classeur) passe de 17 à **25 colonnes**, les 8 nouvelles
+juste après `commentaire_client`. Elles sont calculées à l'export par `colonnes_parcours`
+(`csv_export.py`), depuis le texte du parcours que l'appelant transmet, complément de lecture
+compris, exactement comme `run_poc016_evaluation`. **Elles n'existent pas dans le magasin** :
+aucune migration, aucune écriture, verdict non stocké (D3).
+
+**Valeurs** [Code] :
+| Colonne | Valeurs |
+|---|---|
+| `verdict_estime` | `excellent` / `bon` / `mauvais` / `rien à voir` / `indéterminé` (mots du client) |
+| `motif_verdict` | motifs de `estimer_verdict` séparés par « ; » ; un « bon » sans motif : « aucun critère négatif » |
+| `coach_business_en_cours`, `activite_parallele`, `fonction_publique`, `ancien_dirigeant_prive` | `oui` / `non` ; vides si indéterminé |
+| `anciennete_coach` | années, virgule décimale (« 5,8 ») ; vide sans poste de coach en cours |
+| `lecture` | `entière` / `partielle` (liste tronquée) / `page vide` (aucun poste lu) |
+Un profil non lu, ou transmis sans son texte, a ses 8 cellules **vides** (« non calculé »,
+jamais « non »).
+
+**Garanties** :
+- Chaque ligne est construite sur `PROFILE_CSV_FIELDS` seulement : le texte brut transmis ne peut
+  pas atteindre le fichier (testé sur le CSV et sur le classeur).
+- Une valeur reçue pour une colonne calculée est toujours recalculée.
+- Ré-import : en-têtes acceptés = courant (25), **avant POC-018 (17)**, avant POC-015 (16), chacun
+  exact ; l'ancien format est annoncé par `run_poc006`. Une colonne calculée retapée par le
+  client n'est jamais écrite en base (testé : seul `commentaire_client` change). À l'export,
+  l'en-tête reste strict (un CSV à 17 colonnes ne devient pas un livrable).
+- `profile_store.py` non modifié : le ré-import ne lit que `url`, `commentaire_client`,
+  `ne_plus_traiter` et `statut_coordonnees`, `enregistrer_profils` que `_CHAMPS_COMPLETABLES`.
+- `run_poc015` garde `lister_profils` (exclusion `ne_plus_traiter`) et y joint le parcours par URL,
+  en `mode=ro` ; il publie le décompte des verdicts.
+
+**Contrôle sur données réelles (11/11/2026)** : `run_poc015` → 131 lignes, 25 colonnes, CSV et
+classeur identiques valeur pour valeur, **131 annotations**, Edouard Pierre « bon profil
+(corrigé…) », verdict estimé `bon` ; **0 verdict divergent sur 131** avec `mesurer_profils`
+(complément compris). Décompte : excellent 9, bon 31, mauvais 54, rien à voir 34, indéterminé 3.
+Texte brut : 4 689 lignes de 25 caractères ou plus cherchées dans les deux fichiers ; les 44
+retrouvées le sont toutes dans des colonnes **antérieures** au ticket et issues de la collecte
+(`localisation`, `titre`, `email_web`, `site_web` : un titre de profil repris comme intitulé de
+poste), **aucune dans les colonnes calculées**. Magasin et journal inchangés (`98e9e4dd…7bb`,
+`d3bf1938…6d`). Le brouillon de mail annonce ces colonnes dans cet ordre : aucune retouche.
+
+**Limite, à traiter à l'étape 11 de POC-016** : les colonnes sont calculées **depuis le texte**.
+Une fois le texte supprimé, elles sortiraient vides : les indicateurs doivent être **figés en
+base avant la suppression** (migration, plan et sauvegarde), et l'export lu sur eux ensuite.
