@@ -38,8 +38,8 @@ document/
 ## État actuel
 
 - Branche active : `master` (base `master`)
-- **Dernière session** : POC-016 — étape 7 bis, migration v4, relevé et mode `--complement` (10/11/2026)
-- **Prochain ticket actif** : POC-016 — suite de l'étape 7 bis, run `--complement` et re-mesure (`document/prompts_plans/prompt_POC-016-etape7bis-suite.md`)
+- **Dernière session** : POC-016 — étape 7 bis faite, run `--complement` et re-mesure (11/11/2026)
+- **Prochain ticket actif** : POC-016 — étape 10, présentation au client (`document/prompts_plans/prompt_POC-016-etape10.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

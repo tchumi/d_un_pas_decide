@@ -1526,3 +1526,59 @@ Blocage → arrêt immédiat, noter Ray ID et heure, ne pas relancer.
 
 - **POC-016**, suite de l'étape 7 bis : contrôle après le run `--complement`, re-mesure avant /
   après, puis étape 10. Prompt : `document/prompts_plans/prompt_POC-016-etape7bis-suite.md`.
+
+## 27. POC-016 — Étape 7 bis, run `--complement` et re-mesure (11/11/2026)
+
+**Étape 7 bis faite. Ticket non terminé** : reste l'étape 10 (présentation), puis l'étape 11.
+
+- État vérifié avant : `master` propre, 396 passed, empreinte `fce8560d…b3`, journal `d3bf1938…6d`.
+- Sauvegarde prise par l'utilisateur : `_backup_prospection/profils_avant_complement_run1_2026-11-11.db`
+  et `journal_collecte_avant_complement_run1_2026-11-11.csv`, MD5 identiques aux originaux.
+- **Run `run_poc002 --complement`** (lancé par l'utilisateur, 1er lancement du 11/11) : 28
+  profils, **25 lus et écrits**, 0 vide, **3 échecs non marqués** (« bloc du detail absent ») :
+  Charlotte Levêque, Aleth Merquiol, Michael HALO — les 3 profils vides de l'étape 7, page profil
+  relue aussi. Non consécutifs, pas d'arrêt, pas de blocage.
+- [Code] Seule l'Expérience est lue sur la page de détail : `texte_infos_complet` vide pour les 25,
+  `textes_du_parcours` garde l'Infos de la première lecture (voulu).
+- **Contrôle `mode=ro`** contre la sauvegarde (script dans le scratchpad) : `user_version` 4,
+  `integrity_check` ok, 22 colonnes dans le même ordre, 131 URL, **0 écart hors des 3 colonnes
+  v4**, **131 `commentaire_client` identiques**, 25 profils complétés = les 25 de la sortie, datés
+  2026-11-11, aucun complété avant, journal inchangé. **Empreinte : `98e9e4ddaaa449be9b1fa6cf657c17bb`.**
+- **Re-mesure** (`run_poc016_evaluation --controle --avant` contre `--controle`) :
+
+  | | Lot 1, avant → après | Lot 2, avant → après |
+  |---|---|---|
+  | Verdict estimé : contactés, dont bons ou exc. | 25 / 14 (56 %) → 22 / 13 (59 %) | 18 / 13 (72 %) inchangé |
+  | Rappel | 54 % → 50 % | 68 % inchangé |
+  | Compromis v2 ≥ 60 moins mauvais / rien à voir estimés | 15/20 (75 %) → 14/19 (74 %) | 14/19 (74 %) inchangé |
+  | Lus en entier / en partie | 43 / 38 → 61 / 20 | 34 / 16 → 41 / 9 |
+  | Excellents estimés annoncés (justes) | 4 (2) → 5 (2) | 3 (0) → 4 (0) |
+  | Cas « client mauvais, estimé à contacter, lecture incomplète » | 4 → 0 | 1 → 0 |
+
+  Plus aucun profil lu en partie n'est « à contacter » : les restants sont des « mauvais » sûrs
+  ou les 3 échecs (« indéterminé »).
+- Les 5 cas : Marc Michaud et Magali Cattan-Rochat → **mauvais, comme le client** (fonction
+  publique, 14/14 au lot 1) ; Alejandra DROUILLARD et Stéphanie GOYON restent **bon** sur lecture
+  entière, Myriam Korchi passe **excellent** (ancien dirigeant privé) : 3 désaccords réels avec le
+  client, à présenter.
+- Autres effets : **Manuela Marquis** (client bon) bon → **mauvais** (activité en parallèle dans
+  la liste complète) — seul bon perdu, sort aussi du compromis ; Elsa Dogliotti (client bon) bon →
+  excellent, même décision ; Nathalie RINGENBACH (client bon) « rien à voir » confirmé ; Fabien
+  BECKER (client rien à voir) « bon » confirmé.
+- [Inférence] La lecture complète tranche les cas ouverts sans améliorer les chiffres globaux :
+  +3 points de précision et −4 de rappel au lot 1, lot 2 inchangé, compromis stable à 74-75 %.
+- Rappels : le lot 2 a déjà été vu (réglage du stage, étape 9) et « En formation » a été trouvé
+  sur le lot 1 — aucun des deux n'est une mesure hors échantillon stricte.
+- Aucun réglage, aucun correctif, aucun 2e run (les 3 échecs sont des pages vides ; [Inférence]
+  pour Aleth Merquiol et Michael HALO, non vérifié sur dump). `config/scoring_rules.json`
+  inchangé ; verdict non stocké (D3).
+- Tests : **396 passed, 0 failed** (inchangé, aucun code modifié).
+- Fichiers modifiés : `plan_POC-016.md`, `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md` ;
+  créé : `prompt_POC-016-etape10.md`.
+- Lancement de l'app **non nécessaire** (aucun code modifié, pas d'UI).
+- Sauvegardes contenant du texte brut (étape 11) : s'ajoute `profils_avant_complement_run1_2026-11-11.db`.
+  Dumps du relevé toujours dans `tests/temp/` (à supprimer par l'utilisateur).
+
+### Prochain ticket
+
+- **POC-016**, étape 10 : présentation au client. Prompt : `document/prompts_plans/prompt_POC-016-etape10.md`.

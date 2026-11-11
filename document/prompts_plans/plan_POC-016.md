@@ -393,3 +393,13 @@ Relevé du 10/11/2026 (3e lancement du jour, au-delà de D6, décision de l'util
   chacun, plus la page profil pour les vides. Un run au palier 30, le 11/11.
 - `--complement` : bloc du détail absent → échec non marqué ; **2 échecs consécutifs → arrêt**
   (garde-fou ajouté à `lire_lot`, vaut aussi pour la lecture normale).
+
+Run `--complement` du 11/11/2026 (1 lancement, lancé par l'utilisateur, sauvegarde
+`profils_avant_complement_run1_2026-11-11.db` + journal prise avant, MD5 vérifiés) : 28 profils,
+**25 complétés, 3 échecs non marqués** (Charlotte Levêque, Aleth Merquiol, Michael HALO : les 3
+vides, page profil relue aussi), sans blocage. Seule l'Expérience est lue sur la page de détail
+(Infos complémentaires vides, la première lecture est gardée). Contrôle `mode=ro` conforme.
+Re-mesure (`--avant` → après) : lot 1 contactés 25 dont 14 (56 %, rappel 54 %) → 22 dont 13
+(59 %, rappel 50 %), lus en entier 43 → 61, cas 4 → 0, compromis 15/20 → 14/19 ; lot 2 18 dont
+13 (72 %) inchangé, lus en entier 34 → 41, cas 1 → 0, compromis 14/19 inchangé. **Étape 7 bis
+faite** ; aucun 2e run ; aucun réglage. Prochaine : étape 10.

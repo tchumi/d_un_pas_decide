@@ -2334,6 +2334,26 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   sur la page de détail (6 → 10 et 5 → 10 postes). `lecture_incomplete` = liste tronquée seule.
   Périmètre ramené à **28 profils**, une page chacun. Décision de l'utilisateur : « En formation
   chez … » est une formation (formé sans exercer), pas un poste de coach.
+- 11/11/2026 — **Étape 7 bis faite.** Run `--complement` (28 profils, 1 lancement, sans blocage) :
+  25 complétés, 3 échecs non marqués (Charlotte Levêque, Aleth Merquiol, Michael HALO, pages vides
+  côté LinkedIn), contrôle conforme (aucun écart hors colonnes v4, 131 `commentaire_client`
+  identiques). Seule l'Expérience est lue sur la page de détail ; l'Infos de la première lecture
+  est gardée.
+  | | Lot 1, avant → après | Lot 2, avant → après |
+  |---|---|---|
+  | Verdict estimé : bons ou exc. parmi les contactés | 14/25 (56 %) → 13/22 (59 %) | 13/18 (72 %) → 13/18 (72 %) |
+  | Rappel du verdict estimé | 14/26 (54 %) → 13/26 (50 %) | 13/19 (68 %) → 13/19 (68 %) |
+  | Compromis : v2 ≥ 60 moins les « mauvais » / « rien à voir » estimés | 15/20 (75 %) → 14/19 (74 %) | 14/19 (74 %) → 14/19 (74 %) |
+  | Lus en entier | 43 → 61 sur 81 | 34 → 41 sur 50 |
+  | Client mauvais, estimé à contacter, lecture incomplète | 4 → 0 | 1 → 0 |
+  Les 5 cas : **2 rejoignent le client** (Marc Michaud et Magali Cattan-Rochat → mauvais, fonction
+  publique), **3 désaccords confirmés sur lecture entière** (Alejandra DROUILLARD et Stéphanie
+  GOYON restent « bon », Myriam Korchi passe « excellent », ancien dirigeant privé). Coût : **1 bon
+  profil perdu**, Manuela Marquis (bon → mauvais, activité en parallèle trouvée dans la liste
+  complète : une exception du client à sa grille). Fonction publique : 14/14 « mauvais » au lot 1.
+  Réserves : le lot 2 avait déjà été vu (réglage du stage, étape 9) et « En formation » a été
+  trouvé sur le lot 1 ; les deux lots ne sont donc plus des mesures hors échantillon strictes.
+  Aucun réglage, `config/scoring_rules.json` inchangé, verdict non stocké (D3).
 
 ---
 
