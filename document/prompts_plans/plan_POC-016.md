@@ -403,3 +403,32 @@ Re-mesure (`--avant` → après) : lot 1 contactés 25 dont 14 (56 %, rappel 54 
 (59 %, rappel 50 %), lus en entier 43 → 61, cas 4 → 0, compromis 15/20 → 14/19 ; lot 2 18 dont
 13 (72 %) inchangé, lus en entier 34 → 41, cas 1 → 0, compromis 14/19 inchangé. **Étape 7 bis
 faite** ; aucun 2e run ; aucun réglage. Prochaine : étape 10.
+
+## Étape 10 — Présentation au client, plan (validé le 11/11/2026)
+
+État vérifié avant : `master` propre, 396 passed, empreinte `98e9e4ddaaa449be9b1fa6cf657c17bb`,
+journal `d3bf1938fafdc22ac82f7a6e6b0c969d`. Chiffres repris de `run_poc016_evaluation --controle`
+et `--controle --avant` relancés en lecture seule ; compromis recalculé par un script du
+scratchpad (retenu v2 et décision estimée différente de « à écarter ») : lot 1 15/20 → 14/19
+(rappel 58 % → 54 %), lot 2 14/19 inchangé (rappel 74 %).
+
+Document : `document/compte_rendu/2026 11 11 - brouillon mail Michel - resultat du verdict estime
+(a coller dans Outlook).txt`, format texte des mails du 30/10 et du 05/11 (listes, pas de tableaux),
+envoyé par l'utilisateur.
+
+1. Ce qui a été fait (131 lus, 25 relus sur la page de détail, note inchangée, verdict non stocké).
+2. Résultat par lot : titre seul, verdict de l'outil, combinaison.
+3. Apport de la lecture complète (5 cas tranchés : 2 rejoignent le client, 3 désaccords ; 1 bon perdu).
+4. Ce qui marche (fonction publique, « pas coach en activité »), ce qui ne marche pas (excellents,
+   19 bons perdus : 13 par la grille appliquée à la lettre, 2 pages vides, 4 erreurs ou douteux).
+5. Réserves : lot 2 déjà vu, « En formation » trouvé sur le lot 1, 3 profils vides, excellents mal
+   repérés, petits effectifs.
+6. Questions : note à adopter (combinaison recommandée) ; exceptions nommées (activité en
+   parallèle, fonction publique) ; Ringenbach et Gaag posés à part (« aucun poste de coach en
+   cours lu ») ; désaccords Drouillard, Goyon, Korchi (indicateurs seulement) ; POC-018,
+   durée de conservation, étape 11 ; « avez-vous commencé à contacter ? ».
+
+Décisions de l'utilisateur (11/11) : Ringenbach et Gaag à part ; la correction d'Edouard Pierre
+dans le magasin est dite au client. Minimisation : aucun texte de profil, noms seulement là où le
+client tranche. Aucun réglage ; `config/scoring_rules.json`, magasin et `commentaire_client`
+inchangés.
