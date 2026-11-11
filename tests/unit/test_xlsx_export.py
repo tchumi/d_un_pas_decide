@@ -14,6 +14,8 @@ import pytest
 from openpyxl import Workbook, load_workbook
 
 from source.backend.adapters.storage.csv_export import (
+    COLONNES_PARCOURS,
+    DERIVED_CSV_FIELDS,
     PROFILE_CSV_FIELDS,
     export_profiles_to_csv,
 )
@@ -111,7 +113,7 @@ def test_aller_retour_rend_les_memes_dictionnaires_que_le_csv(tmp_path):
     assert lire_xlsx(xlsx) == _lire_csv(csv_source)
 
 
-def test_entete_du_xlsx_est_les_17_colonnes_dans_l_ordre(tmp_path):
+def test_entete_du_xlsx_est_les_25_colonnes_dans_l_ordre(tmp_path):
     csv_source = _ecrire_csv(tmp_path)
     xlsx = tmp_path / "profils_magasin.xlsx"
 
@@ -120,7 +122,7 @@ def test_entete_du_xlsx_est_les_17_colonnes_dans_l_ordre(tmp_path):
     feuille = load_workbook(xlsx, read_only=True).worksheets[0]
     entete = [c.value for c in next(feuille.iter_rows(max_row=1))]
     assert entete == PROFILE_CSV_FIELDS
-    assert len(entete) == 17
+    assert len(entete) == 25
 
 
 # --- 3-4. What Excel does to the values ----------------------------------
@@ -157,6 +159,7 @@ def test_types_natifs_excel_sont_ramenes_en_texte(tmp_path):
         75.0,                                # score, retyped as a float by Excel
         "cible_business (+10)",              # justification
         "avis client",                       # commentaire_client
+        *[None] * len(COLONNES_PARCOURS),    # POC-018 career columns
         datetime(2026, 8, 26),               # date_collecte, retyped as a date
         0,                                   # ne_plus_traiter, retyped as an int
         datetime(2026, 8, 28),               # date_visite_email
@@ -470,7 +473,9 @@ def test_classeur_annote_ne_modifie_que_commentaire_et_statut(tmp_path):
 def test_ancien_classeur_sans_departement_est_accepte_et_signale(tmp_path, capsys):
     """A workbook delivered before POC-015 must come back: accepted, and said so."""
     profils = _profils_localises()
-    ancien_entete = [c for c in PROFILE_CSV_FIELDS if c != "departement"]
+    # The 16-column header of September: no derived column at all.
+    ancien_entete = [c for c in PROFILE_CSV_FIELDS if c not in DERIVED_CSV_FIELDS]
+    assert len(ancien_entete) == 16
     lignes = [
         [dict(p, commentaire_client="mauvais profil")[c] for c in ancien_entete] for p in profils
     ]
@@ -526,3 +531,123 @@ def test_export_d_un_csv_sans_departement_est_refuse(tmp_path):
     with pytest.raises(EnteteXlsxInvalide, match="departement"):
         convertir_csv_en_xlsx(csv_perime, tmp_path / "perime.xlsx")
     assert not (tmp_path / "perime.xlsx").exists()
+
+
+# --- POC-018: career columns in the workbook and on the return trip -------
+
+_EXPERIENCE_LUE = (
+    "Expérience\nCoach professionnel\nCabinet Zorglub · Indépendant\n"
+    "janv. 2019 - aujourd'hui · 5 ans 10 mois\nDirecteur commercial\n"
+    "Société Industrie Xyzzy · CDI\n2010 - 2018 · 8 ans"
+)
+
+
+def _profils_lus():
+    """_profils_localises() carrying the raw career text, as run_poc015 passes it."""
+    return [
+        dict(
+            p,
+            texte_experience=_EXPERIENCE_LUE,
+            texte_infos="Infos secrètes Plugh",
+            date_lecture_parcours="2026-11-10",
+        )
+        for p in _profils_localises()
+    ]
+
+
+def test_aucun_texte_brut_du_parcours_dans_le_classeur(tmp_path):
+    csv_source = _ecrire_csv(tmp_path, _profils_lus())
+    xlsx = tmp_path / "livrable.xlsx"
+    convertir_csv_en_xlsx(csv_source, xlsx)
+
+    feuille = load_workbook(xlsx).worksheets[0]
+    cellules = [str(c.value or "") for rang in feuille.iter_rows() for c in rang]
+    assert not any(m in v for v in cellules for m in ("Zorglub", "Xyzzy", "Plugh", "texte_"))
+    assert lire_xlsx(xlsx)[0]["verdict_estime"] == "excellent"
+
+
+def test_colonnes_calculees_retapees_ne_sont_jamais_ecrites_en_base(tmp_path):
+    """The client retypes every computed cell: only their comment reaches the store."""
+    conn = ouvrir_magasin(tmp_path / "profils.db")
+    try:
+        enregistrer_profils(conn, _profils_localises())
+        avant = _etat_du_magasin(conn)
+        lus = [
+            dict(p, texte_experience=_EXPERIENCE_LUE, date_lecture_parcours="2026-11-10")
+            for p in lister_profils(conn)
+        ]
+        csv_source = _ecrire_csv(tmp_path, lus)
+        xlsx = tmp_path / "retour_client.xlsx"
+        convertir_csv_en_xlsx(csv_source, xlsx)
+
+        classeur = load_workbook(xlsx)
+        feuille = classeur.worksheets[0]
+        colonne = {c.value: c.column for c in feuille[1]}
+        url_annotee = feuille.cell(row=2, column=colonne["url"]).value
+        feuille.cell(row=2, column=colonne["commentaire_client"], value="mauvais, colonne fausse")
+        for nom in COLONNES_PARCOURS:
+            feuille.cell(row=2, column=colonne[nom], value="retape par le client")
+            feuille.cell(row=3, column=colonne[nom], value="oui")
+        classeur.save(xlsx)
+
+        trace = _resoudre_source(xlsx)
+        assert trace is not None
+        _rejouer_reimport(conn, trace)
+        apres = _etat_du_magasin(conn)
+        colonnes_en_base = {r[1] for r in conn.execute("PRAGMA table_info(profils)")}
+    finally:
+        conn.close()
+
+    ecarts = {
+        (url, champ) for url in avant for champ in avant[url] if avant[url][champ] != apres[url][champ]
+    }
+    assert ecarts == {(url_annotee, "commentaire_client")}
+    assert not set(COLONNES_PARCOURS) & colonnes_en_base
+
+
+def test_classeur_d_avant_poc018_est_accepte_et_signale(tmp_path, capsys):
+    """The 17-column workbook of 07/10 (departement, no career column) comes back."""
+    profils = _profils_localises()
+    entete_17 = [c for c in PROFILE_CSV_FIELDS if c not in COLONNES_PARCOURS]
+    assert len(entete_17) == 17 and "departement" in entete_17
+    lignes = [
+        [dict(p, departement="", commentaire_client="bon profil").get(c, "") for c in entete_17]
+        for p in profils
+    ]
+    xlsx = _forger_xlsx(tmp_path / "envoi_octobre.xlsx", lignes, entete=entete_17)
+
+    conn = ouvrir_magasin(tmp_path / "profils.db")
+    try:
+        enregistrer_profils(conn, [dict(p, commentaire_client="") for p in profils])
+        trace = _resoudre_source(xlsx)
+        sortie = capsys.readouterr().out
+        rapport = _rejouer_reimport(conn, trace)
+    finally:
+        conn.close()
+
+    assert "Ancien format reconnu" in sortie
+    assert "verdict_estime" in sortie
+    assert len(rapport.commentaires_ajoutes) == len(profils)
+    assert list(_lire_csv(trace)[0]) == PROFILE_CSV_FIELDS
+
+
+def test_ancien_format_sans_une_colonne_calculee_seulement_reste_refuse(tmp_path):
+    """Tolerance is per historical header, not "any derived column may be missing"."""
+    entete = [c for c in PROFILE_CSV_FIELDS if c != "lecture"]
+    xlsx = _forger_xlsx(tmp_path / "ampute.xlsx", [["x"] * len(entete)], entete=entete)
+
+    with pytest.raises(EnteteXlsxInvalide, match="lecture"):
+        lire_xlsx(xlsx)
+
+
+def test_export_d_un_csv_a_17_colonnes_est_refuse(tmp_path):
+    """Strict on the way out: a stale 17-column CSV must not become a deliverable."""
+    entete_17 = [c for c in PROFILE_CSV_FIELDS if c not in COLONNES_PARCOURS]
+    csv_perime = tmp_path / "perime17.csv"
+    with open(csv_perime, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=entete_17, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(PROFILS_REELS)
+
+    with pytest.raises(EnteteXlsxInvalide, match="verdict_estime"):
+        convertir_csv_en_xlsx(csv_perime, tmp_path / "perime17.xlsx")

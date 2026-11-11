@@ -340,3 +340,199 @@ def test_export_recalcule_le_departement_meme_s_il_est_fourni(tmp_path):
     assert [row["departement"] for row in rows] == ["67 - Bas-Rhin", ""]
     # The caller's dicts are left as they were.
     assert profiles[0]["departement"] == "88 - Vosges"
+
+
+# --- POC-018: estimated verdict and its indicators, derived at export time ---
+
+from source.backend.adapters.storage.csv_export import (  # noqa: E402
+    COLONNES_PARCOURS,
+    DERIVED_CSV_FIELDS,
+    colonnes_parcours,
+)
+from source.backend.core import parcours  # noqa: E402
+
+# Distinctive phrases: if any reaches the file, the raw text leaked.
+_EXPERIENCE_DIRIGEANT = (
+    "Expérience\nCoach professionnel\nCabinet Zorglub · Indépendant\n"
+    "janv. 2019 - aujourd'hui · 5 ans 10 mois\nDirecteur commercial\n"
+    "Société Industrie Xyzzy · CDI\n2010 - 2018 · 8 ans"
+)
+_EXPERIENCE_FONCTIONNAIRE = (
+    "Expérience\nCoach professionnel\nCabinet Zorglub · Indépendant\n"
+    "janv. 2024 - aujourd'hui · 1 an 6 mois\nProfesseur\n"
+    "Education nationale · Fonctionnaire\n2000 - 2019 · 19 ans\nTout afficher"
+)
+_EXPERIENCE_COACH = (
+    "Expérience\nCoach professionnel\nCabinet Zorglub · Indépendant\n"
+    "janv. 2019 - aujourd'hui · 5 ans 10 mois"
+)
+_INFOS = "Infos secrètes Plugh : vingt ans de carrière"
+
+
+def _profil_lu(experience, **autres):
+    return {
+        "nom": "Marie Dupont",
+        "url": "https://www.linkedin.com/in/marie-dupont",
+        "localisation": "Paris, Île-de-France",
+        "commentaire_client": "bon profil",
+        "texte_experience": experience,
+        "texte_infos": _INFOS,
+        "date_lecture_parcours": "2026-11-10",
+        **autres,
+    }
+
+
+def _exporter(tmp_path, profils):
+    chemin = tmp_path / "profils.csv"
+    export_profiles_to_csv(profils, chemin)
+    with open(chemin, newline="", encoding="utf-8") as f:
+        lecteur = csv.DictReader(f)
+        return lecteur.fieldnames, list(lecteur), chemin.read_text(encoding="utf-8")
+
+
+def test_colonnes_parcours_suivent_commentaire_client_dans_l_ordre():
+    debut = PROFILE_CSV_FIELDS.index("commentaire_client") + 1
+    assert PROFILE_CSV_FIELDS[debut : debut + 8] == [
+        "verdict_estime",
+        "motif_verdict",
+        "coach_business_en_cours",
+        "anciennete_coach",
+        "activite_parallele",
+        "fonction_publique",
+        "ancien_dirigeant_prive",
+        "lecture",
+    ]
+    assert len(PROFILE_CSV_FIELDS) == 25
+    assert set(COLONNES_PARCOURS) <= set(DERIVED_CSV_FIELDS)
+
+
+def test_ancien_dirigeant_prive_donne_excellent_et_ses_indicateurs(tmp_path):
+    _, lignes, _ = _exporter(tmp_path, [_profil_lu(_EXPERIENCE_DIRIGEANT)])
+
+    assert {c: lignes[0][c] for c in COLONNES_PARCOURS} == {
+        "verdict_estime": "excellent",
+        "motif_verdict": "ancien dirigeant privé",
+        "coach_business_en_cours": "oui",
+        "anciennete_coach": "5,8",
+        "activite_parallele": "non",
+        "fonction_publique": "non",
+        "ancien_dirigeant_prive": "oui",
+        "lecture": "entière",
+    }
+
+
+def test_fonction_publique_sur_liste_tronquee_donne_mauvais_lecture_partielle(tmp_path):
+    _, lignes, _ = _exporter(tmp_path, [_profil_lu(_EXPERIENCE_FONCTIONNAIRE)])
+
+    ligne = lignes[0]
+    assert ligne["verdict_estime"] == "mauvais"
+    assert ligne["motif_verdict"] == "fonction publique"
+    assert ligne["fonction_publique"] == "oui"
+    assert ligne["anciennete_coach"] == "1,5"
+    assert ligne["lecture"] == "partielle"
+
+
+def test_bon_sans_motif_est_explique(tmp_path):
+    _, lignes, _ = _exporter(tmp_path, [_profil_lu(_EXPERIENCE_COACH)])
+
+    assert lignes[0]["verdict_estime"] == "bon"
+    assert lignes[0]["motif_verdict"] == "aucun critère négatif"
+
+
+def test_le_complement_de_lecture_l_emporte_comme_dans_la_mesure(tmp_path):
+    """Same text as run_poc016_evaluation: the complete list replaces the first one."""
+    profil = _profil_lu(
+        _EXPERIENCE_FONCTIONNAIRE,
+        texte_experience_complet=_EXPERIENCE_COACH,
+        date_lecture_complementaire="2026-11-11",
+    )
+    _, lignes, _ = _exporter(tmp_path, [profil])
+
+    assert lignes[0]["verdict_estime"] == "bon"
+    assert lignes[0]["lecture"] == "entière"
+
+
+def test_page_vide_est_indeterminee_sans_oui_ni_non(tmp_path):
+    _, lignes, _ = _exporter(tmp_path, [_profil_lu("", texte_infos="")])
+
+    ligne = lignes[0]
+    assert ligne["verdict_estime"] == "indéterminé"
+    assert ligne["motif_verdict"] == "aucun poste lu"
+    assert ligne["lecture"] == "page vide"
+    for colonne in (
+        "coach_business_en_cours",
+        "anciennete_coach",
+        "activite_parallele",
+        "fonction_publique",
+        "ancien_dirigeant_prive",
+    ):
+        assert ligne[colonne] == ""
+
+
+def test_profil_non_lu_ou_sans_texte_fourni_laisse_les_colonnes_vides(tmp_path):
+    """run_poc001/003/004 pass no career text: "not computed", never "non"."""
+    _, lignes, _ = _exporter(
+        tmp_path, [{"nom": "Jean", "url": "https://www.linkedin.com/in/jean"}]
+    )
+
+    assert all(lignes[0][c] == "" for c in COLONNES_PARCOURS)
+
+
+def test_valeurs_recues_pour_les_colonnes_calculees_sont_recalculees(tmp_path):
+    """A cell retyped in a returned workbook must not survive a re-export."""
+    profil = _profil_lu(
+        _EXPERIENCE_DIRIGEANT, verdict_estime="mauvais", fonction_publique="oui"
+    )
+    _, lignes, _ = _exporter(tmp_path, [profil, {"nom": "X", "verdict_estime": "bon"}])
+
+    assert lignes[0]["verdict_estime"] == "excellent"
+    assert lignes[0]["fonction_publique"] == "non"
+    assert lignes[1]["verdict_estime"] == ""
+
+
+def test_aucun_texte_brut_du_parcours_dans_le_csv(tmp_path):
+    profil = _profil_lu(
+        _EXPERIENCE_FONCTIONNAIRE,
+        texte_experience_complet=_EXPERIENCE_DIRIGEANT,
+        texte_infos_complet=_INFOS,
+        date_lecture_complementaire="2026-11-11",
+    )
+    entete, _, contenu = _exporter(tmp_path, [profil])
+
+    for interdit in ("Zorglub", "Xyzzy", "Plugh", "Education nationale", "texte_"):
+        assert interdit not in contenu
+    assert not any(c.startswith("texte_") or c.startswith("date_lecture") for c in entete)
+
+
+def test_verdict_exporte_egal_a_celui_de_la_mesure(tmp_path):
+    """The workbook shows the verdict run_poc016_evaluation measures, profile by profile."""
+    profils = [
+        _profil_lu(_EXPERIENCE_DIRIGEANT, url="https://www.linkedin.com/in/a"),
+        _profil_lu(_EXPERIENCE_FONCTIONNAIRE, url="https://www.linkedin.com/in/b"),
+        _profil_lu(_EXPERIENCE_COACH, url="https://www.linkedin.com/in/c"),
+        _profil_lu("", texte_infos="", url="https://www.linkedin.com/in/d"),
+        _profil_lu(
+            _EXPERIENCE_FONCTIONNAIRE,
+            url="https://www.linkedin.com/in/e",
+            texte_experience_complet=_EXPERIENCE_COACH,
+            date_lecture_complementaire="2026-11-11",
+        ),
+    ]
+    for profil in profils:
+        profil.update(titre="Coach professionnel", score="60")
+    _, lignes, _ = _exporter(tmp_path, profils)
+
+    from source.backend.adapters.storage import run_poc016_evaluation as evaluation
+    from source.backend.core.profile_scoring import charger_regles
+
+    mesure = {
+        m.url: m.verdict_estime
+        for m in evaluation.mesurer_profils([dict(p) for p in profils], charger_regles())
+    }
+    assert len(mesure) == len(profils)
+    exporte = {
+        l["url"]: evaluation._VERDICT_DU_PARCOURS[l["verdict_estime"]] for l in lignes
+    }
+    assert exporte == mesure
+    assert {"excellent", "mauvais", "bon", "indetermine"} <= set(mesure.values())
+    assert colonnes_parcours(profils[0])["verdict_estime"] == parcours.EXCELLENT

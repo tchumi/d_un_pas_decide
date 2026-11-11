@@ -520,6 +520,25 @@ def deriver_signaux(texte_experience: str, texte_infos: str = "") -> SignauxParc
     )
 
 
+def textes_du_parcours(profil: dict[str, str], avec_complement: bool = True) -> tuple[str, str]:
+    """(Experience, About) to judge: the complementary reading where there is one.
+
+    Section by section: the second visit sees at least what the first saw, so
+    its text wins; an empty one (detail page not loaded, no About) falls back
+    to the first reading rather than reading as "nothing". Shared by the
+    measure (run_poc016_evaluation) and the export (POC-018), so that both
+    give the same verdict.
+    """
+    experience = profil.get("texte_experience") or ""
+    infos = profil.get("texte_infos") or ""
+    if not avec_complement or not (profil.get("date_lecture_complementaire") or "").strip():
+        return experience, infos
+    return (
+        profil.get("texte_experience_complet") or experience,
+        profil.get("texte_infos_complet") or infos,
+    )
+
+
 def estimer_verdict(signaux: SignauxParcours) -> VerdictEstime:
     """The client's grid, negative criteria first (plan_POC-016.md, 05/11/2026).
 

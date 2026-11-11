@@ -7,6 +7,7 @@ stay usable standalone, independently of the UI.
 import csv
 from pathlib import Path
 
+from source.backend.core import parcours
 from source.backend.core.departement import deriver_departement
 
 # Email added in POC-002 (visited from the individual profile page); blank
@@ -31,7 +32,25 @@ from source.backend.core.departement import deriver_departement
 # workbook): unlike every other column it is not read from the store, it is
 # derived from localisation at export time - blank when the location cannot be
 # tied to exactly one departement. No re-import path reads it back.
-DERIVED_CSV_FIELDS = ["departement"]
+# The career columns added in POC-018 (client request of 05/11/2026: show why
+# the tool ranks a profile, so the client can say which line is wrong) are
+# derived the same way: computed at export time from the raw Experience and
+# About text the caller passes in, with the complementary reading taken as the
+# measure takes it (parcours.textes_du_parcours). The verdict is never stored
+# (decision D3) and the raw text never leaves the store: only these indicator
+# cells are written. A caller that passes no career text (run_poc001, 003,
+# 004) gets them blank - "not computed", never a made-up "non".
+COLONNES_PARCOURS = [
+    "verdict_estime",
+    "motif_verdict",
+    "coach_business_en_cours",
+    "anciennete_coach",
+    "activite_parallele",
+    "fonction_publique",
+    "ancien_dirigeant_prive",
+    "lecture",
+]
+DERIVED_CSV_FIELDS = ["departement", *COLONNES_PARCOURS]
 
 PROFILE_CSV_FIELDS = [
     "nom",
@@ -46,6 +65,7 @@ PROFILE_CSV_FIELDS = [
     "score",
     "justification",
     "commentaire_client",
+    *COLONNES_PARCOURS,
     "date_collecte",
     "ne_plus_traiter",
     "date_visite_email",
@@ -62,17 +82,79 @@ PROFILE_CSV_FIELDS = [
 EXPORT_CSV = Path("./profils_magasin.csv")
 
 
+def _oui_non(valeur: bool) -> str:
+    return "oui" if valeur else "non"
+
+
+def _annees(mois: int) -> str:
+    """70 -> '5,8', 18 -> '1,5', 12 -> '1': years, one decimal, French comma."""
+    texte = f"{mois / 12:.1f}".replace(".", ",")
+    return texte.removesuffix(",0")
+
+
+def colonnes_parcours(profil: dict[str, str]) -> dict[str, str]:
+    """The POC-018 indicator cells of one profile, blank when it was not read.
+
+    Computed from the same text as the measure (complement included), so the
+    workbook shows the verdict run_poc016_evaluation measured. A profile with
+    no position read is "indéterminé": its yes / no cells stay blank rather
+    than claim "non" on a page that showed nothing.
+    """
+    if not str(profil.get("date_lecture_parcours") or "").strip():
+        return dict.fromkeys(COLONNES_PARCOURS, "")
+
+    signaux = parcours.deriver_signaux(*parcours.textes_du_parcours(profil))
+    estime = parcours.estimer_verdict(signaux)
+    motif = " ; ".join(estime.motifs)
+    if estime.verdict == parcours.BON and not motif:
+        motif = "aucun critère négatif"
+    if signaux.nb_postes == 0:
+        lecture = "page vide"
+    elif signaux.lecture_incomplete:
+        lecture = "partielle"
+    else:
+        lecture = "entière"
+
+    cellules = {
+        "verdict_estime": estime.verdict,
+        "motif_verdict": motif,
+        "lecture": lecture,
+        "coach_business_en_cours": "",
+        "anciennete_coach": "",
+        "activite_parallele": "",
+        "fonction_publique": "",
+        "ancien_dirigeant_prive": "",
+    }
+    if estime.verdict != parcours.INDETERMINE:
+        cellules |= {
+            "coach_business_en_cours": _oui_non(signaux.coach_business_en_cours),
+            "anciennete_coach": _annees(signaux.anciennete_coach_mois)
+            if signaux.coach_en_cours
+            else "",
+            "activite_parallele": _oui_non(signaux.activite_parallele),
+            "fonction_publique": _oui_non(signaux.fonction_publique),
+            "ancien_dirigeant_prive": _oui_non(signaux.ancien_dirigeant_prive),
+        }
+    return cellules
+
+
 def export_profiles_to_csv(profiles: list[dict[str, str]], output_path: Path) -> None:
     """Write extracted profiles to a CSV file with the expected field set.
 
-    departement is always recomputed from localisation, whatever the incoming
-    dict carries: a value edited in a returned workbook must not survive a
-    re-export as if it were derived.
+    Derived columns are always recomputed, whatever the incoming dict carries:
+    a value edited in a returned workbook must not survive a re-export as if
+    it were derived. Each row is built on PROFILE_CSV_FIELDS only, so the raw
+    career text a caller passes in can never reach the file.
     """
-    lignes = [
-        {**profil, "departement": deriver_departement(profil.get("localisation"))}
-        for profil in profiles
-    ]
+    lignes = []
+    for profil in profiles:
+        derivees = {
+            "departement": deriver_departement(profil.get("localisation")),
+            **colonnes_parcours(profil),
+        }
+        lignes.append(
+            {champ: derivees.get(champ, profil.get(champ, "")) for champ in PROFILE_CSV_FIELDS}
+        )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=PROFILE_CSV_FIELDS, restval="")

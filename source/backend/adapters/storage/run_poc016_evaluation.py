@@ -41,6 +41,10 @@ from source.backend.adapters.storage.run_poc014_evaluation import (
     parser_verdict,
 )
 from source.backend.core import parcours
+
+# Moved to core/parcours.py in POC-018 so that the export reads the text
+# exactly as this measure does; re-exported here for existing callers.
+from source.backend.core.parcours import textes_du_parcours
 from source.backend.core.profile_scoring import (
     ReglesScoring,
     charger_regles,
@@ -140,23 +144,6 @@ class LigneMesure:
             and self.decision_estimee == A_CONTACTER
             and self.lecture_incomplete
         )
-
-
-def textes_du_parcours(profil: dict[str, str], avec_complement: bool = True) -> tuple[str, str]:
-    """(Experience, About) to measure: the complementary reading where there is one.
-
-    Section by section: the second visit sees at least what the first saw, so
-    its text wins; an empty one (detail page not loaded, no About) falls back
-    to the first reading rather than reading as "nothing".
-    """
-    experience = profil.get("texte_experience") or ""
-    infos = profil.get("texte_infos") or ""
-    if not avec_complement or not (profil.get("date_lecture_complementaire") or "").strip():
-        return experience, infos
-    return (
-        profil.get("texte_experience_complet") or experience,
-        profil.get("texte_infos_complet") or infos,
-    )
 
 
 def mesurer_profils(
