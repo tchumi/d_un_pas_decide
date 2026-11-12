@@ -45,7 +45,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": false
+      "active": true
     },
     {
       "id": "region_bretagne",
@@ -70,7 +70,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": false
+      "active": true
     },
     {
       "id": "region_corse",
@@ -82,7 +82,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": false
+      "active": true
     },
     {
       "id": "region_hauts_de_france",
@@ -120,7 +120,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": false
+      "active": true
     },
     {
       "id": "region_nouvelle_aquitaine",
@@ -132,7 +132,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": false
+      "active": true
     },
     {
       "id": "region_occitanie",
@@ -157,7 +157,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": false
+      "active": true
     },
     {
       "id": "region_provence_alpes_cote_d_azur",
@@ -169,7 +169,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": false
+      "active": true
     }
   ]
 }
