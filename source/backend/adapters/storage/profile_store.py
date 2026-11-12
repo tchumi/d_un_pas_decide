@@ -26,7 +26,7 @@ from source.backend.adapters.scraping.profile_search import clean_profile_url
 
 DEFAULT_DB_PATH = Path("./profils.db")
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # Columns carried by a profile dict, in CSV order. Must stay aligned with
 # PROFILE_CSV_FIELDS (csv_export.py) - a unit test guards the alignment.
@@ -71,6 +71,40 @@ PARCOURS_COLUMNS = [
     "texte_infos",
     "date_lecture_parcours",
     *COMPLEMENT_COLUMNS,
+]
+
+# The four columns holding raw career text - what POC-016 step 11 deletes.
+# The reading dates stay: they say "read", which profils_a_lire and the export
+# rely on, and they carry no personal content.
+TEXTE_PARCOURS_COLUMNS = [
+    "texte_experience",
+    "texte_infos",
+    "texte_experience_complet",
+    "texte_infos_complet",
+]
+
+# Frozen indicators (POC-016 step 11, schema v5): the export cells computed
+# from the career text (csv_export.COLONNES_PARCOURS, proposition_contact
+# aside - it derives from the title score, which survives), written once
+# before the text is deleted so the workbook keeps showing them. Frozen at
+# step 11 and not before (decision D3: rules could change until the client's
+# answer). Kept out of PROFILE_COLUMNS like the text: the export reads them
+# through colonnes_parcours, the re-import never writes them.
+INDICATEURS_FIGES = [
+    "verdict_experience",
+    "motif_verdict",
+    "coach_business_en_cours",
+    "anciennete_coach",
+    "activite_parallele",
+    "fonction_publique",
+    "ancien_dirigeant_prive",
+    "lecture",
+]
+PREFIXE_FIGE = "fige_"
+INDICATEURS_FIGES_COLUMNS = [
+    *(PREFIXE_FIGE + c for c in INDICATEURS_FIGES),
+    "date_figeage",
+    "date_suppression_texte",
 ]
 
 # Fields a collection run may complete on an already-known profile. Neither
@@ -154,7 +188,17 @@ CREATE TABLE IF NOT EXISTS profils (
     date_lecture_parcours   TEXT NOT NULL DEFAULT '',
     texte_experience_complet    TEXT NOT NULL DEFAULT '',
     texte_infos_complet         TEXT NOT NULL DEFAULT '',
-    date_lecture_complementaire TEXT NOT NULL DEFAULT ''
+    date_lecture_complementaire TEXT NOT NULL DEFAULT '',
+    fige_verdict_experience      TEXT NOT NULL DEFAULT '',
+    fige_motif_verdict           TEXT NOT NULL DEFAULT '',
+    fige_coach_business_en_cours TEXT NOT NULL DEFAULT '',
+    fige_anciennete_coach        TEXT NOT NULL DEFAULT '',
+    fige_activite_parallele      TEXT NOT NULL DEFAULT '',
+    fige_fonction_publique       TEXT NOT NULL DEFAULT '',
+    fige_ancien_dirigeant_prive  TEXT NOT NULL DEFAULT '',
+    fige_lecture                 TEXT NOT NULL DEFAULT '',
+    date_figeage                 TEXT NOT NULL DEFAULT '',
+    date_suppression_texte       TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -177,6 +221,7 @@ _MIGRATIONS: dict[int, list[str]] = {
         "texte_infos_complet         TEXT NOT NULL DEFAULT ''",
         "date_lecture_complementaire TEXT NOT NULL DEFAULT ''",
     ],
+    5: [f"{c} TEXT NOT NULL DEFAULT ''" for c in INDICATEURS_FIGES_COLUMNS],
 }
 
 
@@ -635,6 +680,147 @@ def enregistrer_lecture_complementaire(
     )
     conn.commit()
     return LECTURE_ECRITE if curseur.rowcount == 1 else LECTURE_DEJA_COMPLETEE
+
+
+FIGEAGE_ECRIT = "fige"
+FIGEAGE_URL_INCONNUE = "inconnu"
+FIGEAGE_NON_LU = "non_lu"
+FIGEAGE_DEJA_FIGE = "deja_fige"
+
+
+def figer_indicateurs(
+    conn: sqlite3.Connection,
+    url: str,
+    valeurs: dict[str, str],
+    date_figeage: str | None = None,
+) -> str:
+    """Freeze one profile's export indicators before its text goes - POC-016 step 11.
+
+    valeurs carries exactly INDICATEURS_FIGES (the cells colonnes_parcours
+    computes from the text), with a non-empty verdict: a read profile always
+    has one, "indéterminé" at worst, so an empty verdict means a caller bug.
+    Written once, one commit: a frozen profile is never rewritten, and a
+    profile never read has nothing to freeze.
+
+    Returns one of FIGEAGE_ECRIT, FIGEAGE_URL_INCONNUE, FIGEAGE_NON_LU,
+    FIGEAGE_DEJA_FIGE.
+    """
+    if set(valeurs) != set(INDICATEURS_FIGES):
+        raise ValueError(f"indicateurs attendus : {INDICATEURS_FIGES}, recus : {sorted(valeurs)}")
+    if not str(valeurs["verdict_experience"] or "").strip():
+        raise ValueError(f"verdict vide pour {url} : rien a figer")
+
+    url_propre = clean_profile_url(url)
+    row = conn.execute(
+        "SELECT date_lecture_parcours, date_figeage FROM profils WHERE url = :url",
+        {"url": url_propre},
+    ).fetchone()
+    if row is None:
+        return FIGEAGE_URL_INCONNUE
+    if not str(row["date_lecture_parcours"] or "").strip():
+        return FIGEAGE_NON_LU
+    if str(row["date_figeage"] or "").strip():
+        return FIGEAGE_DEJA_FIGE
+
+    affectations = ", ".join(f"{PREFIXE_FIGE}{c} = :{c}" for c in INDICATEURS_FIGES)
+    curseur = conn.execute(
+        f"UPDATE profils SET {affectations}, date_figeage = :jour "
+        "WHERE url = :url AND date_lecture_parcours != '' AND date_figeage = ''",
+        {
+            **{c: str(valeurs[c] or "") for c in INDICATEURS_FIGES},
+            "jour": date_figeage or date.today().isoformat(),
+            "url": url_propre,
+        },
+    )
+    conn.commit()
+    return FIGEAGE_ECRIT if curseur.rowcount == 1 else FIGEAGE_DEJA_FIGE
+
+
+SUPPRESSION_A_FAIRE = "a_supprimer"
+SUPPRESSION_DEJA_FAITE = "deja_supprime"
+SUPPRESSION_NON_LU = "non_lu"
+SUPPRESSION_URL_INCONNUE = "inconnu"
+SUPPRESSION_NON_FIGE = "non_fige"
+
+# Statuses that block the whole deletion: nothing is written while one remains.
+_REFUS_SUPPRESSION = frozenset({SUPPRESSION_URL_INCONNUE, SUPPRESSION_NON_FIGE})
+
+
+@dataclass
+class RapportSuppression:
+    """Outcome of supprimer_texte_parcours: one status per URL, and whether it wrote."""
+
+    statuts: dict[str, str] = field(default_factory=dict)
+    appliquee: bool = False
+
+    @property
+    def refus(self) -> dict[str, str]:
+        return {u: s for u, s in self.statuts.items() if s in _REFUS_SUPPRESSION}
+
+    @property
+    def a_supprimer(self) -> list[str]:
+        return [u for u, s in self.statuts.items() if s == SUPPRESSION_A_FAIRE]
+
+
+def supprimer_texte_parcours(
+    conn: sqlite3.Connection,
+    urls: list[str],
+    appliquer: bool = False,
+    date_suppression: str | None = None,
+) -> RapportSuppression:
+    """Empty the raw career text of the listed profiles - POC-016 step 11.
+
+    The lock (user decision, 12/11/2026): a read profile whose indicators are
+    not frozen is refused, and so is an unknown URL; a single refusal blocks
+    the whole batch, nothing written. Only TEXTE_PARCOURS_COLUMNS are emptied;
+    the reading dates, the frozen indicators and every other column stay, and
+    date_suppression_texte records the deletion. A profile never read has no
+    text (nothing to do); one already emptied is left alone.
+
+    appliquer=False reports without writing, as fusionner_profil. The write is
+    one transaction, its WHERE clause repeating the lock. The caller runs
+    VACUUM afterwards, so the text does not linger in the file's free pages.
+    """
+    rapport = RapportSuppression()
+    for url in dict.fromkeys(clean_profile_url(u) for u in urls):
+        row = conn.execute(
+            "SELECT date_lecture_parcours, date_figeage, fige_verdict_experience, "
+            "date_suppression_texte FROM profils WHERE url = :url",
+            {"url": url},
+        ).fetchone()
+        if row is None:
+            statut = SUPPRESSION_URL_INCONNUE
+        elif str(row["date_suppression_texte"] or "").strip():
+            statut = SUPPRESSION_DEJA_FAITE
+        elif not str(row["date_lecture_parcours"] or "").strip():
+            statut = SUPPRESSION_NON_LU
+        elif not (
+            str(row["date_figeage"] or "").strip()
+            and str(row["fige_verdict_experience"] or "").strip()
+        ):
+            statut = SUPPRESSION_NON_FIGE
+        else:
+            statut = SUPPRESSION_A_FAIRE
+        rapport.statuts[url] = statut
+
+    if not appliquer or rapport.refus or not rapport.a_supprimer:
+        return rapport
+
+    vidage = ", ".join(f"{c} = ''" for c in TEXTE_PARCOURS_COLUMNS)
+    jour = date_suppression or date.today().isoformat()
+    with conn:
+        for url in rapport.a_supprimer:
+            curseur = conn.execute(
+                f"UPDATE profils SET {vidage}, date_suppression_texte = :jour "
+                "WHERE url = :url AND date_lecture_parcours != '' AND date_figeage != '' "
+                "AND fige_verdict_experience != '' AND date_suppression_texte = ''",
+                {"jour": jour, "url": url},
+            )
+            if curseur.rowcount != 1:
+                # The row changed since the check: undo the whole batch.
+                raise RuntimeError(f"suppression refusee en cours de route : {url}")
+    rapport.appliquee = True
+    return rapport
 
 
 FUSION_FAITE = "fusionne"

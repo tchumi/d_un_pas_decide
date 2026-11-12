@@ -22,6 +22,11 @@ measured on its complementary text, section by section, the first reading
 standing in for a section the second one left empty. --avant measures on the
 first reading only, for the before / after comparison from the same store.
 
+POC-016 step 11: once the raw text is deleted (date_suppression_texte set),
+the measure cannot be replayed - the text is what it reads, and --avant needs
+the first reading. The script then refuses rather than report every profile
+"indetermine"; the figures published in document/Backlog.md are the reference.
+
 Run standalone (never via `streamlit run`, see CLAUDE.md rule 6).
 """
 
@@ -322,11 +327,23 @@ def afficher(lignes: list[LigneMesure], lot: str) -> None:
     _afficher_desaccords(du_lot)
 
 
+def textes_supprimes(profils: list[dict[str, str]]) -> int:
+    """How many profiles had their raw career text deleted (POC-016 step 11)."""
+    return sum(1 for p in profils if (p.get("date_suppression_texte") or "").strip())
+
+
 def main(arguments: list[str] | None = None) -> None:
     # Names carry emoji: a cp1252 console must not kill the report (POC-009).
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     arguments = sys.argv[1:] if arguments is None else arguments
     profils = lire_profils_lecture_seule(DEFAULT_DB_PATH)
+    supprimes = textes_supprimes(profils)
+    if supprimes:
+        print(
+            f"Mesure impossible : texte du parcours supprime pour {supprimes} profil(s) "
+            "(POC-016 etape 11). Les chiffres publies dans document/Backlog.md font reference."
+        )
+        return
     avec_complement = "--avant" not in arguments
     lignes = mesurer_profils(profils, charger_regles(), avec_complement=avec_complement)
     completes = sum(1 for p in profils if (p.get("date_lecture_complementaire") or "").strip())

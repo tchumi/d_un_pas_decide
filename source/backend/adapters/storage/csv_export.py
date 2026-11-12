@@ -7,6 +7,7 @@ stay usable standalone, independently of the UI.
 import csv
 from pathlib import Path
 
+from source.backend.adapters.storage.profile_store import INDICATEURS_FIGES, PREFIXE_FIGE
 from source.backend.core import parcours
 from source.backend.core.departement import deriver_departement
 from source.backend.core.profile_scoring import (
@@ -122,8 +123,26 @@ def _proposition_contact(
     return parcours.proposer_contact(retenu, verdict)
 
 
+class IndicateursIndisponibles(ValueError):
+    """A read profile whose text is gone and whose indicators were never frozen."""
+
+
+def _texte_supprime(profil: dict[str, str]) -> bool:
+    return bool(str(profil.get("date_suppression_texte") or "").strip())
+
+
+def _indicateurs_figes(profil: dict[str, str]) -> dict[str, str]:
+    if not str(profil.get("date_figeage") or "").strip():
+        raise IndicateursIndisponibles(
+            f"indicateurs non figes pour {profil.get('url', '?')} : export impossible"
+        )
+    return {c: str(profil.get(PREFIXE_FIGE + c) or "") for c in INDICATEURS_FIGES}
+
+
 def colonnes_parcours(
-    profil: dict[str, str], regles: ReglesScoring | None = None
+    profil: dict[str, str],
+    regles: ReglesScoring | None = None,
+    depuis_figes: bool | None = None,
 ) -> dict[str, str]:
     """The POC-018 indicator cells of one profile, blank when it was not read.
 
@@ -132,10 +151,40 @@ def colonnes_parcours(
     no position read is "indéterminé": its yes / no cells stay blank rather
     than claim "non" on a page that showed nothing. The title selection behind
     proposition_contact uses `regles`, loaded from the JSON file when omitted.
+
+    POC-016 step 11: once the text is deleted (date_suppression_texte set), the
+    cells are read from the frozen indicators, proposition_contact being
+    recomputed from the title score and the frozen verdict. depuis_figes forces
+    either source (True: frozen, False: text), for the cell-by-cell check
+    before deletion. A read profile with neither text nor frozen indicators
+    raises IndicateursIndisponibles: blank cells would pass for "not read".
     """
     if not _est_lu(profil):
         return dict.fromkeys(COLONNES_PARCOURS, "")
+    if depuis_figes is None:
+        depuis_figes = _texte_supprime(profil)
+    if depuis_figes:
+        cellules = _indicateurs_figes(profil)
+    elif _texte_supprime(profil):
+        raise IndicateursIndisponibles(
+            f"texte supprime pour {profil.get('url', '?')} : rien a calculer"
+        )
+    else:
+        cellules = indicateurs_du_texte(profil)
+    return {
+        "proposition_contact": _proposition_contact(
+            profil, cellules["verdict_experience"], regles
+        ),
+        **cellules,
+    }
 
+
+def indicateurs_du_texte(profil: dict[str, str]) -> dict[str, str]:
+    """The INDICATEURS_FIGES cells of a read profile, computed from its text.
+
+    What figer_indicateurs stores before the deletion: every cell of
+    colonnes_parcours except proposition_contact.
+    """
     signaux = parcours.deriver_signaux(*parcours.textes_du_parcours(profil))
     estime = parcours.estimer_verdict(signaux)
     motif = " ; ".join(estime.motifs)
@@ -149,7 +198,6 @@ def colonnes_parcours(
         lecture = "entière"
 
     cellules = {
-        "proposition_contact": _proposition_contact(profil, estime.verdict, regles),
         "verdict_experience": estime.verdict,
         "motif_verdict": motif,
         "lecture": lecture,
@@ -173,7 +221,10 @@ def colonnes_parcours(
 
 
 def export_profiles_to_csv(
-    profiles: list[dict[str, str]], output_path: Path, regles: ReglesScoring | None = None
+    profiles: list[dict[str, str]],
+    output_path: Path,
+    regles: ReglesScoring | None = None,
+    depuis_figes: bool | None = None,
 ) -> None:
     """Write extracted profiles to a CSV file with the expected field set.
 
@@ -189,7 +240,7 @@ def export_profiles_to_csv(
     for profil in profiles:
         derivees = {
             "departement": deriver_departement(profil.get("localisation")),
-            **colonnes_parcours(profil, regles),
+            **colonnes_parcours(profil, regles, depuis_figes),
         }
         # A renamed column is read under its store name, or under its exported
         # name when the caller passes back rows of an earlier export.

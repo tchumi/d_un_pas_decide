@@ -31,6 +31,7 @@ from source.backend.adapters.storage.csv_export import (
 )
 from source.backend.adapters.storage.profile_store import (
     DEFAULT_DB_PATH,
+    INDICATEURS_FIGES_COLUMNS,
     PARCOURS_COLUMNS,
     lister_profils,
 )
@@ -46,15 +47,18 @@ def lister_profils_lecture_seule(db_path: Path | str = DEFAULT_DB_PATH) -> list[
     can compute the estimated verdict and its indicators. They are joined on
     the URL to lister_profils' rows - which keep the ne_plus_traiter exclusion
     - and export_profiles_to_csv writes none of them to the file.
+    POC-016 step 11: the frozen indicators are joined the same way, so that the
+    export reads them once the text is deleted.
     """
     uri = f"file:{Path(db_path).resolve().as_posix()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     try:
         conn.row_factory = sqlite3.Row
         profils = lister_profils(conn)
+        colonnes = [*PARCOURS_COLUMNS, *INDICATEURS_FIGES_COLUMNS]
         parcours = {
-            ligne["url"]: {c: str(ligne[c] or "") for c in PARCOURS_COLUMNS}
-            for ligne in conn.execute(f"SELECT url, {', '.join(PARCOURS_COLUMNS)} FROM profils")
+            ligne["url"]: {c: str(ligne[c] or "") for c in colonnes}
+            for ligne in conn.execute(f"SELECT url, {', '.join(colonnes)} FROM profils")
         }
     finally:
         conn.close()

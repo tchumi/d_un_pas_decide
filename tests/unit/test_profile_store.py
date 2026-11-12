@@ -11,6 +11,7 @@ from source.backend.adapters.storage.csv_export import (
 )
 from source.backend.adapters.storage.profile_store import (
     COMPLEMENT_COLUMNS,
+    INDICATEURS_FIGES_COLUMNS,
     LECTURE_DEJA_COMPLETEE,
     LECTURE_DEJA_LUE,
     LECTURE_ECRITE,
@@ -394,12 +395,13 @@ def test_migration_signale_les_colonnes_ajoutees_puis_est_idempotente(tmp_path):
     connexion.row_factory = sqlite3.Row
 
     try:
-        # A v1 store goes through v2 then v3 in one call, in that order.
+        # A v1 store goes through every later version in one call, in order.
         assert migrer_schema(connexion) == [
             "date_visite_email",
             "date_enrichissement_web",
             "statut_coordonnees",
             *PARCOURS_COLUMNS,
+            *INDICATEURS_FIGES_COLUMNS,
         ]
         # Re-running must be a no-op, not a duplicate-column error.
         assert migrer_schema(connexion) == []
@@ -484,10 +486,10 @@ def _connexion(chemin):
 def test_migration_v3_ajoute_exactement_les_colonnes_du_parcours(tmp_path):
     connexion = _connexion(creer_magasin_v2(tmp_path / "profils.db"))
     try:
-        assert migrer_schema(connexion) == PARCOURS_COLUMNS
+        assert migrer_schema(connexion) == PARCOURS_COLUMNS + INDICATEURS_FIGES_COLUMNS
         assert connexion.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         colonnes = [row["name"] for row in connexion.execute("PRAGMA table_info(profils)")]
-        assert colonnes == list(_LIGNE_V2) + PARCOURS_COLUMNS
+        assert colonnes == list(_LIGNE_V2) + PARCOURS_COLUMNS + INDICATEURS_FIGES_COLUMNS
     finally:
         connexion.close()
 
@@ -509,7 +511,7 @@ def test_migration_v3_ne_touche_a_aucune_colonne_v2(tmp_path):
 def test_migration_v3_est_idempotente(tmp_path):
     connexion = _connexion(creer_magasin_v2(tmp_path / "profils.db"))
     try:
-        assert migrer_schema(connexion) == PARCOURS_COLUMNS
+        assert migrer_schema(connexion) == PARCOURS_COLUMNS + INDICATEURS_FIGES_COLUMNS
         assert migrer_schema(connexion) == []
         assert connexion.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     finally:
@@ -527,6 +529,7 @@ def test_migration_v3_complete_un_magasin_migre_en_partie_a_la_main(tmp_path):
             "texte_infos",
             "date_lecture_parcours",
             *COMPLEMENT_COLUMNS,
+            *INDICATEURS_FIGES_COLUMNS,
         ]
     finally:
         connexion.close()
@@ -904,9 +907,9 @@ def test_migration_v4_ajoute_les_colonnes_du_complement_sans_toucher_au_reste(tm
     connexion = _connexion(creer_magasin_v3(tmp_path / "profils.db"))
     try:
         avant = dict(connexion.execute("SELECT * FROM profils").fetchone())
-        assert migrer_schema(connexion) == COMPLEMENT_COLUMNS
+        assert migrer_schema(connexion) == COMPLEMENT_COLUMNS + INDICATEURS_FIGES_COLUMNS
         assert migrer_schema(connexion) == []
-        assert connexion.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connexion.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         apres = dict(connexion.execute("SELECT * FROM profils").fetchone())
     finally:
         connexion.close()
@@ -1017,3 +1020,177 @@ def test_profils_a_completer_suit_la_liste_et_ecarte_les_non_dus(conn):
 
     assert [p["url"] for p in a_completer] == [URL_JEAN]
     assert set(a_completer[0]) == {"url", "nom", "titre", "score", "date_collecte"}
+
+
+# --- POC-016 step 11: migration v5, frozen indicators, text deletion ---------
+
+from source.backend.adapters.storage.profile_store import (  # noqa: E402
+    FIGEAGE_DEJA_FIGE,
+    FIGEAGE_ECRIT,
+    FIGEAGE_NON_LU,
+    FIGEAGE_URL_INCONNUE,
+    INDICATEURS_FIGES,
+    SUPPRESSION_A_FAIRE,
+    SUPPRESSION_DEJA_FAITE,
+    SUPPRESSION_NON_FIGE,
+    SUPPRESSION_NON_LU,
+    SUPPRESSION_URL_INCONNUE,
+    TEXTE_PARCOURS_COLUMNS,
+    figer_indicateurs,
+    supprimer_texte_parcours,
+)
+
+_VALEURS = {
+    "verdict_experience": "excellent",
+    "motif_verdict": "ancien dirigeant privé",
+    "coach_business_en_cours": "oui",
+    "anciennete_coach": "5,8",
+    "activite_parallele": "non",
+    "fonction_publique": "non",
+    "ancien_dirigeant_prive": "oui",
+    "lecture": "entière",
+}
+
+
+def creer_magasin_v4(chemin):
+    """A v4 store holding one profile read and completed."""
+    creer_magasin_v3(chemin)
+    connexion = sqlite3.connect(chemin)
+    for colonne in COMPLEMENT_COLUMNS:
+        connexion.execute(f"ALTER TABLE profils ADD COLUMN {colonne} TEXT NOT NULL DEFAULT ''")
+    connexion.execute(
+        "UPDATE profils SET texte_experience_complet = 'Coach complet', "
+        "date_lecture_complementaire = '2026-11-11'"
+    )
+    connexion.execute("PRAGMA user_version = 4")
+    connexion.commit()
+    connexion.close()
+    return chemin
+
+
+def _ligne(conn, url=URL_MARIE):
+    return dict(conn.execute("SELECT * FROM profils WHERE url = :url", {"url": url}).fetchone())
+
+
+def _lu(conn, url=URL_MARIE, nom="Marie Dupont"):
+    enregistrer_profils(conn, [profil(nom=nom, url=url, commentaire_client="bon profil")])
+    enregistrer_lecture_parcours(conn, url, "Coach", "Infos", date_lecture="2026-11-09")
+    enregistrer_lecture_complementaire(conn, url, "Coach complet", "Infos completes", "2026-11-11")
+
+
+def test_migration_v5_ajoute_les_indicateurs_figes_sans_toucher_au_reste(tmp_path):
+    connexion = _connexion(creer_magasin_v4(tmp_path / "profils.db"))
+    try:
+        avant = dict(connexion.execute("SELECT * FROM profils").fetchone())
+        assert migrer_schema(connexion) == INDICATEURS_FIGES_COLUMNS
+        assert migrer_schema(connexion) == []
+        assert connexion.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 5
+        apres = dict(connexion.execute("SELECT * FROM profils").fetchone())
+    finally:
+        connexion.close()
+
+    assert {c: apres[c] for c in avant} == avant
+    assert {c: apres[c] for c in INDICATEURS_FIGES_COLUMNS} == dict.fromkeys(
+        INDICATEURS_FIGES_COLUMNS, ""
+    )
+
+
+def test_indicateurs_figes_hors_exports_et_hors_lister_profils(conn):
+    assert not set(INDICATEURS_FIGES_COLUMNS) & set(PROFILE_CSV_FIELDS)
+    assert not set(INDICATEURS_FIGES_COLUMNS) & set(PROFILE_COLUMNS)
+    _lu(conn)
+    figer_indicateurs(conn, URL_MARIE, _VALEURS, "2026-11-12")
+    assert not set(INDICATEURS_FIGES_COLUMNS) & set(lister_profils(conn)[0])
+
+
+def test_figer_ecrit_une_seule_fois_et_rien_d_autre(conn):
+    _lu(conn)
+    avant = _ligne(conn)
+
+    assert figer_indicateurs(conn, URL_MARIE + "?x=1", _VALEURS, "2026-11-12") == FIGEAGE_ECRIT
+    apres = _ligne(conn)
+    assert {c: apres["fige_" + c] for c in INDICATEURS_FIGES} == _VALEURS
+    assert apres["date_figeage"] == "2026-11-12"
+    hors_v5 = [c for c in avant if c not in INDICATEURS_FIGES_COLUMNS]
+    assert {c: apres[c] for c in hors_v5} == {c: avant[c] for c in hors_v5}
+
+    autres = dict(_VALEURS, verdict_experience="mauvais")
+    assert figer_indicateurs(conn, URL_MARIE, autres, "2026-11-13") == FIGEAGE_DEJA_FIGE
+    assert _ligne(conn) == apres
+
+
+def test_figer_refuse_un_non_lu_une_url_inconnue_et_des_valeurs_incompletes(conn):
+    enregistrer_profils(conn, [profil()])
+    assert figer_indicateurs(conn, URL_MARIE, _VALEURS) == FIGEAGE_NON_LU
+    assert figer_indicateurs(conn, URL_JEAN, _VALEURS) == FIGEAGE_URL_INCONNUE
+    with pytest.raises(ValueError):
+        figer_indicateurs(conn, URL_MARIE, {"verdict_experience": "bon"})
+    with pytest.raises(ValueError):
+        figer_indicateurs(conn, URL_MARIE, dict(_VALEURS, verdict_experience=""))
+    assert _ligne(conn)["date_figeage"] == ""
+
+
+def test_verrou_refuse_de_vider_un_profil_lu_non_fige_et_n_ecrit_rien(conn):
+    """User decision of 12/11/2026: no loss possible through a handling mistake."""
+    _lu(conn)
+    _lu(conn, URL_JEAN, "Jean Martin")
+    figer_indicateurs(conn, URL_MARIE, _VALEURS, "2026-11-12")
+    avant = {u: _ligne(conn, u) for u in (URL_MARIE, URL_JEAN)}
+
+    rapport = supprimer_texte_parcours(conn, [URL_MARIE, URL_JEAN], appliquer=True)
+
+    assert rapport.statuts == {URL_MARIE: SUPPRESSION_A_FAIRE, URL_JEAN: SUPPRESSION_NON_FIGE}
+    assert rapport.refus == {URL_JEAN: SUPPRESSION_NON_FIGE}
+    assert not rapport.appliquee
+    assert {u: _ligne(conn, u) for u in avant} == avant  # Marie untouched as well
+
+
+def test_verrou_refuse_aussi_une_url_inconnue(conn):
+    _lu(conn)
+    figer_indicateurs(conn, URL_MARIE, _VALEURS, "2026-11-12")
+    rapport = supprimer_texte_parcours(conn, [URL_MARIE, URL_PAUL], appliquer=True)
+    assert rapport.refus == {URL_PAUL: SUPPRESSION_URL_INCONNUE}
+    assert _ligne(conn)["texte_experience"] == "Coach"
+
+
+def test_verrou_refuse_un_fige_sans_verdict(conn):
+    """A date_figeage set by hand with no verdict is not a frozen profile."""
+    _lu(conn)
+    conn.execute("UPDATE profils SET date_figeage = '2026-11-12'")
+    conn.commit()
+    rapport = supprimer_texte_parcours(conn, [URL_MARIE], appliquer=True)
+    assert rapport.refus == {URL_MARIE: SUPPRESSION_NON_FIGE}
+
+
+def test_suppression_vide_les_quatre_textes_et_garde_dates_figes_et_commentaire(conn):
+    _lu(conn)
+    enregistrer_profils(conn, [profil(nom="Paul Durand", url=URL_PAUL)])  # never read
+    figer_indicateurs(conn, URL_MARIE, _VALEURS, "2026-11-12")
+    avant = _ligne(conn)
+
+    apercu = supprimer_texte_parcours(conn, [URL_MARIE, URL_PAUL])
+    assert not apercu.appliquee and _ligne(conn) == avant
+
+    rapport = supprimer_texte_parcours(conn, [URL_MARIE, URL_PAUL], True, "2026-11-13")
+    apres = _ligne(conn)
+
+    assert rapport.appliquee
+    assert rapport.statuts == {URL_MARIE: SUPPRESSION_A_FAIRE, URL_PAUL: SUPPRESSION_NON_LU}
+    assert {c: apres[c] for c in TEXTE_PARCOURS_COLUMNS} == dict.fromkeys(
+        TEXTE_PARCOURS_COLUMNS, ""
+    )
+    assert apres["date_suppression_texte"] == "2026-11-13"
+    assert {c for c in avant if avant[c] != apres[c]} == {
+        *TEXTE_PARCOURS_COLUMNS,
+        "date_suppression_texte",
+    }
+    assert apres["date_lecture_parcours"] == "2026-11-09"
+    assert apres["date_lecture_complementaire"] == "2026-11-11"
+    assert apres["commentaire_client"] == "bon profil"
+    # The reading dates keep it out of both reading queues: never read again.
+    assert [p["url"] for p in profils_a_lire(conn)] == [URL_PAUL]
+    assert profils_a_completer(conn, [URL_MARIE]) == []
+
+    deuxieme = supprimer_texte_parcours(conn, [URL_MARIE], appliquer=True)
+    assert deuxieme.statuts == {URL_MARIE: SUPPRESSION_DEJA_FAITE}
+    assert _ligne(conn) == apres

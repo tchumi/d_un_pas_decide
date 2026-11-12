@@ -618,3 +618,107 @@ def test_proposer_contact_ne_depend_que_du_titre_et_du_verdict():
     assert parcours.proposer_contact(True, parcours.RIEN_A_VOIR) == parcours.ECARTE_PAR_L_EXPERIENCE
     for verdict in (parcours.EXCELLENT, parcours.BON, parcours.INDETERMINE):
         assert parcours.proposer_contact(True, verdict) == parcours.A_CONTACTER
+
+
+# --- POC-016 step 11: frozen indicators once the raw text is deleted ---------
+
+import pytest  # noqa: E402
+
+from source.backend.adapters.storage.csv_export import (  # noqa: E402
+    IndicateursIndisponibles,
+    indicateurs_du_texte,
+)
+from source.backend.adapters.storage.profile_store import (  # noqa: E402
+    INDICATEURS_FIGES,
+    PREFIXE_FIGE,
+    TEXTE_PARCOURS_COLUMNS,
+)
+
+
+def _figer_puis_vider(profil):
+    """The profile as the store holds it after step 11: frozen, then text emptied."""
+    figes = {PREFIXE_FIGE + c: v for c, v in indicateurs_du_texte(profil).items()}
+    return {
+        **profil,
+        **figes,
+        **dict.fromkeys(TEXTE_PARCOURS_COLUMNS, ""),
+        "date_figeage": "2026-11-12",
+        "date_suppression_texte": "2026-11-12",
+    }
+
+
+def _profils_varies():
+    regles = _regles()
+    seuil = regles.seuil_profil_interessant
+    return [
+        _profil_note(_EXPERIENCE_DIRIGEANT, seuil, url="https://www.linkedin.com/in/a"),
+        _profil_note(_EXPERIENCE_FONCTIONNAIRE, seuil + 5, url="https://www.linkedin.com/in/b"),
+        _profil_note(_EXPERIENCE_COACH, seuil - 1, url="https://www.linkedin.com/in/c"),
+        _profil_note(_EXPERIENCE_SANS_COACH, seuil, url="https://www.linkedin.com/in/d"),
+        _profil_note("", seuil, texte_infos="", url="https://www.linkedin.com/in/e"),
+        _profil_note(
+            _EXPERIENCE_FONCTIONNAIRE,
+            seuil,
+            url="https://www.linkedin.com/in/f",
+            texte_experience_complet=_EXPERIENCE_COACH,
+            date_lecture_complementaire="2026-11-11",
+        ),
+        {"nom": "Non lu", "url": "https://www.linkedin.com/in/g", "score": "90"},
+    ]
+
+
+def test_indicateurs_figes_alignes_sur_les_colonnes_calculees_hors_proposition():
+    assert INDICATEURS_FIGES == COLONNES_PARCOURS[1:]
+    assert COLONNES_PARCOURS[0] == "proposition_contact"
+
+
+def test_export_depuis_les_figes_identique_a_l_export_sur_le_texte(tmp_path):
+    """The check run before the deletion, on every verdict and the empty page."""
+    profils = _profils_varies()
+    _, sur_texte, _ = _exporter(tmp_path, profils)
+    vides = [_figer_puis_vider(p) if p.get("date_lecture_parcours") else p for p in profils]
+    _, apres, contenu = _exporter(tmp_path, vides)
+
+    assert apres == sur_texte
+    assert {l["verdict_experience"] for l in apres} == {
+        "excellent", "mauvais", "bon", "rien à voir", "indéterminé", ""
+    }
+    for interdit in ("Zorglub", "Xyzzy", "Plugh", "Education nationale"):
+        assert interdit not in contenu
+
+
+def test_depuis_figes_force_lit_les_valeurs_figees_meme_avec_le_texte():
+    profil = _figer_puis_vider(_profil_lu(_EXPERIENCE_DIRIGEANT))
+    profil |= {"texte_experience": _EXPERIENCE_FONCTIONNAIRE, "date_suppression_texte": ""}
+
+    assert colonnes_parcours(profil, depuis_figes=True)["verdict_experience"] == "excellent"
+    assert colonnes_parcours(profil, depuis_figes=False)["verdict_experience"] == "mauvais"
+
+
+def test_proposition_contact_recalculee_depuis_le_score_et_le_verdict_fige():
+    """Not frozen: it follows the title score, which survives the deletion."""
+    regles = _regles()
+    profil = _figer_puis_vider(_profil_note(_EXPERIENCE_DIRIGEANT, regles.seuil_profil_interessant))
+    assert colonnes_parcours(profil, regles)["proposition_contact"] == "à contacter"
+    profil["score"] = str(regles.seuil_profil_interessant - 1)
+    assert colonnes_parcours(profil, regles)["proposition_contact"] == "écarté par le titre"
+
+
+def test_texte_supprime_sans_valeurs_figees_leve_une_erreur(tmp_path):
+    """Blank cells would pass for "not read": the export must fail loudly instead."""
+    profil = _profil_lu("", texte_infos="", date_suppression_texte="2026-11-12")
+    with pytest.raises(IndicateursIndisponibles):
+        colonnes_parcours(profil)
+    with pytest.raises(IndicateursIndisponibles):
+        export_profiles_to_csv([profil], tmp_path / "x.csv")
+    figes = _figer_puis_vider(_profil_lu(_EXPERIENCE_COACH))
+    with pytest.raises(IndicateursIndisponibles):
+        colonnes_parcours(figes, depuis_figes=False)
+
+
+def test_valeurs_figees_retapees_au_retour_ne_sont_pas_lues_sous_leur_nom_exporte(tmp_path):
+    """Only the fige_* store columns count: a cell named like the export is ignored."""
+    profil = _figer_puis_vider(_profil_lu(_EXPERIENCE_DIRIGEANT))
+    profil["verdict_experience"] = "mauvais"
+    _, lignes, _ = _exporter(tmp_path, [profil])
+    assert lignes[0]["verdict_experience"] == "excellent"
