@@ -2603,3 +2603,48 @@ Sort de POC-010 (absorbé, ou gardé) à trancher au plan.
   jamais vus par la grille, sans annotation).
 
 **Dépend de** : POC-008 (requêtes), POC-016 (lecture du parcours), POC-018 (export).
+
+**Décisions** :
+- 12/11/2026 — Plan validé (`plan_POC-019.md`) : nouveau `run_poc019` (recherche → lecture →
+  complément, une session, `--profils N`, `--reprise` limitée au lot collecté depuis le
+  12/11/2026) ; 7 régions jamais lancées activées ; score du titre calculé dans la passe ; titre
+  de la carte seul ; POC-010 absorbé.
+- 12/11/2026 — Palier 1 (10) et palier 2 (20) : 30 profils collectés et lus, 5 complétés, sans
+  blocage ; tout vient de `france_historique` (4 puis 7 pages sur 10 annoncées), régions non
+  sollicitées.
+- 12/11/2026 — **Doublon détecté** : Charlotte Levêque (lot 1, page vide « Il y a un problème »)
+  revient sous une nouvelle URL, même identifiant `6158a15` (emoji retiré de l'adresse).
+  [Inférence] Son ancienne adresse ne mène plus nulle part, d'où la page vide de l'étape 7. Seul
+  cas sur 30 (fin d'adresse et nom). Décision de l'utilisateur : **fusion** (option 2), la
+  lecture rattachée à la ligne annotée, dans un ticket séparé (**POC-020**) ; palier 3 porté à
+  **21** pour atteindre 50 personnes distinctes (181 lignes après fusion).
+
+---
+
+## POC-020 — Fusion d'un profil dont l'adresse LinkedIn a changé
+
+**Objectif** : Rattacher à la ligne annotée par le client (ancienne URL, lot 1) la lecture faite
+sous la nouvelle URL, pour qu'une même personne ne compte qu'une fois — cas de Charlotte Levêque
+(identifiant `6158a15`), détecté au palier 2 de POC-019.
+
+**Constat** [Code] : le dédoublonnage (`urls_connues`, `enregistrer_profils`) se fait sur l'URL
+nettoyée ; un changement d'adresse publique crée une seconde ligne. L'ancienne URL donne une page
+vide (« Il y a un problème ») et la lecture échoue (non marquée, étape 7 bis).
+
+**Points à trancher au plan** :
+- URL gardée : la nouvelle (vivante) sur la ligne annotée, l'ancienne perdue — ou les deux
+  conservées pour que l'ancienne reste exclue des recherches (sans migration : la seconde ligne
+  gardée et neutralisée, ou supprimée — écriture destructive, à valider explicitement).
+- Colonnes reprises de la nouvelle ligne : `nom`, `titre`, `localisation`, score, lecture et
+  complément ; `commentaire_client`, `date_collecte` de l'ancienne conservés.
+- Journal de collecte : la ligne du 12/11 pointe la nouvelle URL (append-only, non réécrit).
+- Aleth Merquiol et Michael HALO (autres pages vides) : changement d'adresse possible
+  [Inférence], non vérifié — à constater, pas à chercher sur LinkedIn dans ce ticket.
+
+**Critères d'acceptation (proposés)** : sauvegarde datée et MD5 ; une seule ligne pour
+`6158a15`, annotation du client intacte, lecture présente ; 131 `commentaire_client` identiques ;
+`integrity_check` ok ; fonction de fusion testée (refus si les identifiants diffèrent, si la
+cible n'existe pas) ; export `run_poc015` à 181 lignes ensuite.
+
+**Ordre** : après le palier 3 de POC-019, avant l'export final et l'envoi du mail. Aucun run
+LinkedIn.
