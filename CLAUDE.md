@@ -38,8 +38,8 @@ document/
 ## État actuel
 
 - Branche active : `master` (base `master`)
-- **Dernière session** : POC-018 — verdict estimé et indicateurs dans l'Excel, export régénéré (11/11/2026)
-- **Prochain ticket actif** : POC-016 étape 11 — suppression du texte, après envoi du mail et confirmation du client (`document/prompts_plans/prompt_POC-016-etape11.md`)
+- **Dernière session** : POC-018 suite — `proposition_contact`, `verdict_experience`, `score_titre` dans l'export ; POC-019 créé (12/11/2026)
+- **Prochain ticket actif** : POC-019 — lot de 50 nouveaux profils, collectés et lus dans la même passe (`document/prompts_plans/prompt_POC-019.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

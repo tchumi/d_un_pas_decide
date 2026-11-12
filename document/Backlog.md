@@ -2372,6 +2372,12 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
 - 11/11/2026 — Constat : `profils_magasin.csv` / `.xlsx` de la racine datent du 07/10 (fin de
   POC-008) : 81 annotations sur 131 (les 50 du 22/10 et la correction d'Edouard Pierre manquent).
   **Périmés : ni à envoyer ni à ré-importer.**
+- 12/11/2026 — **Étape 11 décalée** : l'utilisateur envoie le mail avec un lot de 50 nouveaux
+  profils (POC-019, créé), lus dans la même passe que leur collecte. La suppression couvrira
+  181 profils ; durée : 30 jours après l'envoi du mail, décidée par l'utilisateur. Constat : le
+  verdict ne lit que l'« Expérience » (« Infos » n'entre dans aucune règle) — colonne renommée
+  `verdict_experience` (POC-018). Exploiter « Infos » serait un changement de règles, à mesurer à
+  part.
 
 ---
 
@@ -2495,3 +2501,97 @@ poste), **aucune dans les colonnes calculées**. Magasin et journal inchangés (
 **Limite, à traiter à l'étape 11 de POC-016** : les colonnes sont calculées **depuis le texte**.
 Une fois le texte supprimé, elles sortiraient vides : les indicateurs doivent être **figés en
 base avant la suppression** (migration, plan et sauvegarde), et l'export lu sur eux ensuite.
+
+### Suite du 12/11/2026 — noms de colonnes et proposition de contact
+
+Avant l'envoi du mail (aucun classeur à 25 colonnes n'est parti), plan dans
+`plan_POC-018.md`, section « Suite du 12/11/2026 ».
+
+**Constats** :
+- [Code] Le verdict ne lit que la rubrique « Expérience » : « Infos » ne produit que
+  `longueur_infos` et `infos_coupee`, qu'aucune règle n'utilise. Le titre n'y entre pas.
+- [Documentation] La combinaison recommandée dans le mail (titre au seuil 60, moins les profils
+  jugés mauvais ou rien à voir) n'existait pas dans le code : chiffres calculés à l'étape 10 par
+  un script du scratchpad.
+
+**Décisions (utilisateur, 12/11/2026)** :
+- `verdict_estime` → **`verdict_experience`**.
+- `score` exporté sous le nom **`score_titre`** ; le magasin garde `score` (pas de migration).
+  `categorie` et `justification` **gardent leur nom**.
+- Nouvelle colonne **`proposition_contact`**, en tête des colonnes calculées : « à contacter »
+  (retenu par le titre — même fonction que `selectionner_profils_interessants` — et verdict ni
+  mauvais ni rien à voir ; un « indéterminé » reste à contacter), « écarté par le titre », « écarté
+  par l'expérience », vide si le profil n'est pas lu ou n'a pas de score. Une **proposition** : la
+  note n'est pas changée tant que le client n'a pas choisi.
+- Ré-import : les en-têtes réellement envoyés (16 et 17 colonnes) gardent `score` et restent
+  acceptés, relus sous `score_titre` ; l'en-tête à 25 colonnes, jamais envoyé, n'est pas gardé.
+  Un en-tête courant portant `score` est refusé.
+
+**Contrôle sur données réelles (12/11/2026)** : `run_poc015` → 131 lignes, **26 colonnes** ;
+`proposition_contact` : 38 à contacter, 30 écartés par le titre, 63 écartés par l'expérience. Par
+lot, face aux annotations : **lot 1, 19 contactés dont 14 bons (sur 26) ; lot 2, 19 dont 14 (sur
+19)** — les chiffres du mail, à l'identique. Magasin et journal inchangés.
+
+**Conséquence** : le ré-import ne transporte plus le score vers le magasin (la clé lue par
+`enregistrer_profils` est `score`) ; une cellule vide n'effaçant jamais rien, le score stocké
+reste intact. Le score vient du titre (`run_poc003`), jamais du fichier du client.
+
+**Mail** : brouillon corrigé le 12/11 (nouvelles colonnes, verdict sur l'Expérience seule,
+paragraphe sur `proposition_contact`).
+
+## POC-019 — Lot de 50 nouveaux profils, collectés et lus dans la même passe
+
+**Objectif** : Collecter un nouveau lot de 50 profils et, **dans la même passe LinkedIn**, lire
+pour chacun le titre (carte de résultat) et la rubrique « Expérience » de sa page (avec « Infos »),
+**complète s'il le faut** (page de détail quand la liste des postes est tronquée). Le lot part
+avec le mail de présentation de POC-016 (étape 10), dans l'Excel à jour.
+
+**Origine** : décision de l'utilisateur du 12/11/2026. Le call du 05/11 prévoyait « lire les 131
+profils, améliorer les règles, puis reproduire un lot » (compte rendu §4.3, §9, décision n° 11) ;
+la taille de 50 et l'envoi avec le mail sont des choix de l'utilisateur, pas du compte rendu.
+Demande du 12/11 : titre et Expérience récupérés dans la même passe.
+
+**Constat** [Code, 12/11/2026] : aujourd'hui trois passes séparées.
+1. `run_poc001` : recherche (`search_and_extract`, requêtes de `config/requetes_recherche.json`,
+   `urls_connues` pour ne ramener que du nouveau), `enregistrer_profils` ; aucune page profil ;
+   `max_profils_par_run` = 25.
+2. `run_poc002` : visite de la page profil des profils non lus (`_lecteur_playwright`), écriture
+   profil par profil, garde-fous `MAX_VIDES_CONSECUTIFS` / `MAX_ECHECS_CONSECUTIFS`,
+   `page_bloquee` ; `MAX_PROFILES` = 30.
+3. `run_poc002 --complement` : page de détail de l'Expérience pour les listes tronquées
+   (`urls_a_completer`, `_lecteur_complement`).
+Le score n'est pas calculé par la collecte (`run_poc003` le fait ensuite) : sans score,
+`proposition_contact` reste vide.
+
+**Rapport avec POC-010** : même idée (une session, une passe, aucune recherche refaite), mais
+l'email est abandonné depuis le 05/11 (0 sur 30) ; POC-019 le remplace par la lecture du parcours.
+Sort de POC-010 (absorbé, ou gardé) à trancher au plan.
+
+**Points à trancher au plan** :
+- Ordre dans la passe : toutes les pages de résultats puis les visites, ou profil par profil.
+  Écriture en base au fil de l'eau dans les deux cas : une passe interrompue laisse des profils
+  collectés non lus, que `run_poc002` (et `--complement`) reprend sans recherche.
+- Paliers et plafonds : 2 lancements par jour au plus, arrêt au premier blocage (décisions du
+  05/11) ; le call du 04/09 jugeait prudent 25 à 30 profils par semaine. Une passe coûte environ
+  une page de résultats pour 10 profils + une visite par profil + une page de détail par liste
+  tronquée (28 sur 131 au lot précédent). Paliers proposés : 10, puis 20, puis 20.
+- Score calculé dans la passe (le titre suffit) ou par `run_poc003` après.
+- Titre : celui de la carte (comme aujourd'hui) ou aussi l'intitulé de la page profil.
+- Gisement : reste inconnu sur les requêtes régionales de POC-008 ; le premier palier le dira.
+
+**Critères d'acceptation (proposés)** :
+- 50 profils nouveaux en base, disjoints des 131 ; `commentaire_client` des 131 intacts.
+- Chacun lu dans la passe qui l'a collecté (date de lecture posée) ; liste tronquée → complément
+  lu dans la même passe ; arrêt propre au premier blocage, reprise possible sans recherche.
+- Export régénéré : 181 lignes, 26 colonnes, `proposition_contact` renseignée pour les profils lus.
+- Sauvegarde datée du magasin et du journal avant chaque run réel (MD5 notés).
+- Runs LinkedIn **lancés par l'utilisateur**.
+
+**Conséquences** :
+- Étape 11 de POC-016 : le texte des 50 profils est conservé aussi ; la suppression couvrira
+  181 profils, au plus tard 30 jours après l'envoi du mail (durée décidée par l'utilisateur le
+  12/11, sur la proposition du client au call du 05/11).
+- Mail : à mettre à jour (131 → 181, date de suppression, paragraphe sur le lot : 50 profils
+  jamais vus par la grille, sans annotation).
+
+**Dépend de** : POC-008 (requêtes), POC-016 (lecture du parcours), POC-018 (export).

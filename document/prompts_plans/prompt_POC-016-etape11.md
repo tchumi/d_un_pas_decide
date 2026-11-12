@@ -1,5 +1,11 @@
 Tu travailles dans le repo ProspectionLinkedIn avec Claude Code dans VS Code.
 
+> **Mise à jour du 12/11/2026** : étape décalée après POC-019 (lot de 50 nouveaux profils, envoyé
+> avec le mail). Partout ci-dessous, lire **181 profils** au lieu de 131, et recalculer la date
+> limite depuis la date d'envoi du mail (30 jours, durée décidée par l'utilisateur). L'export a
+> **26 colonnes** et 9 colonnes calculées (`proposition_contact`, `verdict_experience`… :
+> `Backlog.md`, POC-018, suite du 12/11) ; empreintes à relever, celles ci-dessous auront changé.
+
 Je viens de faire un /clear pour réduire le contexte. Tu dois reprendre proprement à partir de la
 documentation projet, mais sans relire tout le repository.
 

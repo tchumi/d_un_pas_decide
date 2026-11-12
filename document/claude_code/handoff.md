@@ -1671,3 +1671,48 @@ avec l'Excel à jour, donc après POC-018. Restent : envoi (par l'utilisateur), 
   11/12/2026 selon la date d'envoi).
 - Puis **POC-016 étape 11** (suppression du texte), après confirmation écrite du client sur la
   durée de conservation. Prompt : `document/prompts_plans/prompt_POC-016-etape11.md`.
+
+## 30. POC-018 suite — `proposition_contact`, noms de colonnes ; POC-019 créé (12/11/2026)
+
+**Session ouverte sur POC-016 étape 11, arrêtée au diagnostic** : mail non envoyé ; l'utilisateur
+veut l'envoyer avec un lot de 50 nouveaux profils (non chiffré dans le compte rendu du 05/11,
+qui parle seulement de « reproduire un lot ») ; durée de conservation : 30 jours, décidée par
+l'utilisateur sur la proposition du client au call. Travail fait à la place : suite de POC-018.
+
+- État vérifié avant : `master` propre, empreintes `98e9e4dd…7bb` / `d3bf1938…6d`.
+- **Constat** [Code] : le verdict ne lit que l'« Expérience » ; « Infos » n'entre dans aucune
+  règle. La combinaison recommandée dans le mail n'existait pas dans le code (script du scratchpad
+  de l'étape 10).
+- **Plan** validé et commité (`7b73242`, `plan_POC-018.md`, « Suite du 12/11/2026 »).
+- **Code** (`a651f63`) :
+  - `core/parcours.py` : `proposer_contact(retenu_par_titre, verdict)`, pure ; constantes
+    `A_CONTACTER`, `ECARTE_PAR_LE_TITRE`, `ECARTE_PAR_L_EXPERIENCE`.
+  - `csv_export.py` : `proposition_contact` en tête des colonnes calculées (titre via
+    `selectionner_profils_interessants`, règles chargées une fois, seulement si un profil est lu ;
+    vide si non lu ou sans score) ; `verdict_estime` → `verdict_experience` ; `score` exporté en
+    `score_titre` via `CHAMPS_RENOMMES` (repli sur le nom exporté pour des lignes déjà exportées).
+  - `xlsx_export.py` : en-têtes historiques (16, 17) gardent `score`, relus sous `score_titre`.
+  - `run_poc015.py` : décompte des propositions publié.
+  - Champ interne `verdict_estime` de `run_poc016_evaluation` **non renommé** (pas une colonne).
+- **Tests** : 417 passed, 0 failed (411 avant, +6) ; tests existants ajustés aux noms (export,
+  classeur, alignement magasin/export, aller-retour client).
+- **Régénération** `run_poc015` (lecture seule) : 131 lignes, 26 colonnes ; 38 à contacter, 30
+  écartés par le titre, 63 par l'expérience ; **19 contactés dont 14 bons sur chaque lot**, comme
+  le mail. Aucun texte brut. Magasin et journal inchangés.
+- **Mail** (gitignoré) corrigé : `score_titre`, `proposition_contact` (ouverture, résultat,
+  question 1), verdict sur l'Expérience seule. Restent : 131 → 181, date de suppression,
+  paragraphe sur le lot de 50, après POC-019.
+- **POC-019 créé** (Backlog, task_list) : 50 profils collectés et lus dans la même passe (titre,
+  Expérience complète si tronquée). Étape 11 de POC-016 décalée, étendue à 181 profils.
+- Fichiers modifiés : `parcours.py`, `csv_export.py`, `xlsx_export.py`, `run_poc015.py`, trois
+  fichiers de tests, `plan_POC-018.md`, `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md`,
+  `prompt_POC-016-etape11.md` (note) ; créé : `prompt_POC-019.md`. Régénérés (gitignorés) :
+  `profils_magasin.csv`, `profils_magasin.xlsx`.
+- Lancement de l'app : **oui au sens de la règle** (modules modifiés) ; pas d'UI, `run_poc015`
+  déjà exécuté et contrôlé.
+
+### Prochain ticket
+
+- **POC-019** : lot de 50 profils, collecte et lecture dans la même passe. **Runs LinkedIn réels,
+  lancés par l'utilisateur.** Prompt : `document/prompts_plans/prompt_POC-019.md`.
+- Puis envoi du mail (181 profils), puis POC-016 étape 11.
