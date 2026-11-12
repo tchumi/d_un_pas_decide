@@ -1716,3 +1716,42 @@ l'utilisateur sur la proposition du client au call. Travail fait à la place : s
 - **POC-019** : lot de 50 profils, collecte et lecture dans la même passe. **Runs LinkedIn réels,
   lancés par l'utilisateur.** Prompt : `document/prompts_plans/prompt_POC-019.md`.
 - Puis envoi du mail (181 profils), puis POC-016 étape 11.
+
+## 31. POC-019 — `run_poc019`, paliers 1 et 2 ; doublon Levêque, POC-020 créé (12/11/2026)
+
+**Ticket non terminé (pause).** Reste : palier 3 (21 profils, le 13/11), POC-020, export final.
+Reprise : `document/prompts_plans/prompt_POC-019-reprise.md`.
+
+- État vérifié avant : `master` propre, 417 passed, empreintes `98e9e4dd…7bb` / `d3bf1938…6d`.
+- Plan validé et commité (`55d38ee`, `plan_POC-019.md`) : recherche → lecture → complément dans
+  une session ; 7 régions jamais lancées activées ; score du titre dans la passe ; titre de la
+  carte seul ; POC-010 absorbé ; reprise par `run_poc019 --reprise`, limitée au lot.
+- **Code** (`66976ee`) : `adapters/scraping/run_poc019.py` (nouveau) — `collecter_lot`
+  (`parcourir_requetes`, contrôle `page_bloquee` après chaque recherche, `scorer_profils`,
+  `enregistrer_profils`, journal), `lire_et_completer` (`lire_lot` + lecteurs de `run_poc002`,
+  complément seulement si la lecture ne s'est pas arrêtée, profils vides exclus), `--profils N`
+  (≤ `max_profils_par_run`), `--reprise` (`LOT_DEBUT = 2026-11-12`). `config/requetes_recherche.json` :
+  7 drapeaux `active`. `run_poc001`, `run_poc002`, `profile_search`, `profile_store` non modifiés.
+- **Tests** : +9 (`test_run_poc019.py`). **426 passed, 0 failed.**
+- **Palier 1** (10, 1er lancement du 12/11) : 4 pages de résultats, 10 lus, 2 complétés, sans
+  blocage ; magasin 131 → 141, 0 écart, 131 commentaires identiques ; `75bf3a6a…f5` / `c30313d8…77`.
+- **Palier 2** (20, 2e lancement) : 7 pages, 20 lus, 3 complétés, sans blocage ; 141 → 161, 0 écart ;
+  4 exclus au titre, 5 sous 60. **Empreintes : magasin `8241b12e01480e569e4b3d42f00a4b07`,
+  journal `3c5285649b4f3b3a10c367f1601e63aa`.** Sauvegardes `_backup_prospection/*_avant_poc019_palier{1,2}_2026-11-12.*`
+  (MD5 vérifiés par l'utilisateur ; contiennent du texte brut : à couvrir à l'étape 11).
+- Gisement : tout vient de `france_historique` (10 pages annoncées, 7 parcourues) ; les régions
+  n'ont pas encore servi.
+- **Doublon** : Charlotte Levêque, identifiant `6158a15`, ancienne URL (emoji, lot 1, page vide,
+  annotée) et nouvelle URL (lue). Seul cas sur 30. Décision : fusion (**POC-020**), palier 3 à 21.
+- **POC-016 étape 11 complétée** (`8f9e6df`) : 9 colonnes figées pour 181 profils, verrou de
+  suppression testé, contrôle cellule à cellule avant suppression.
+- Fichiers modifiés : `run_poc019.py` et `test_run_poc019.py` (créés), `requetes_recherche.json`,
+  `plan_POC-019.md` (créé), `prompt_POC-016-etape11.md`, `Backlog.md`, `task_list.md`,
+  `handoff.md`, `CLAUDE.md` ; créé : `prompt_POC-019-reprise.md`.
+- Lancement de l'app : **non nécessaire** (pas d'UI ; script nouveau, déjà exercé par deux runs
+  réels).
+
+### Prochain ticket
+
+- **POC-019**, palier 3 (21 profils, 1er lancement du 13/11), puis **POC-020**, puis export
+  `run_poc015` (181 lignes). Prompt : `document/prompts_plans/prompt_POC-019-reprise.md`.
