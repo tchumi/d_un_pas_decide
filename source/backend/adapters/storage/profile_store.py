@@ -15,10 +15,12 @@ No Streamlit import here (see CLAUDE.md / ARCHITECTURE.md).
 """
 
 import csv
+import re
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote
 
 from source.backend.adapters.scraping.profile_search import clean_profile_url
 
@@ -633,6 +635,107 @@ def enregistrer_lecture_complementaire(
     )
     conn.commit()
     return LECTURE_ECRITE if curseur.rowcount == 1 else LECTURE_DEJA_COMPLETEE
+
+
+FUSION_FAITE = "fusionne"
+FUSION_URL_INCONNUE = "inconnu"
+FUSION_MEME_URL = "meme_url"
+FUSION_IDENTIFIANTS_DIFFERENTS = "identifiants_differents"
+FUSION_NOUVELLE_ANNOTEE = "nouvelle_annotee"
+FUSION_ANNOTEE_DEJA_LUE = "annotee_deja_lue"
+
+# What the merge takes from the row collected under the new address: the live
+# URL and its reading. Everything else stays as on the annotated row - the
+# client judged that title and that score, and lot 1 is the tuning set
+# (POC-020 plan, decision 3).
+_COLONNES_FUSIONNEES = ["url", *PARCOURS_COLUMNS]
+
+# Trailing segment LinkedIn appends to a public address ("-6158a15"): it
+# survives a change of the readable part, which is what makes two addresses
+# recognisable as one person. At least one digit, so that a plain last name
+# ("-piton") is never taken for an identifier.
+_IDENTIFIANT_URL = re.compile(r"-([0-9a-z]*[0-9][0-9a-z]*)$")
+
+
+def identifiant_url(url: str) -> str:
+    """The trailing identifier of a LinkedIn profile address, or "" if none."""
+    slug = unquote(clean_profile_url(url).rstrip("/").rsplit("/", 1)[-1]).lower()
+    trouve = _IDENTIFIANT_URL.search(slug)
+    return trouve.group(1) if trouve and len(trouve.group(1)) >= 5 else ""
+
+
+@dataclass
+class RapportFusion:
+    """Outcome of fusionner_profil: the status, and every column it rewrote."""
+
+    statut: str
+    url_annotee: str
+    url_nouvelle: str
+    colonnes_reprises: list[tuple[str, str, str]] = field(default_factory=list)
+
+
+def fusionner_profil(
+    conn: sqlite3.Connection,
+    url_annotee: str,
+    url_nouvelle: str,
+    appliquer: bool = False,
+) -> RapportFusion:
+    """Merge a profile collected again under a new address into its annotated row - POC-020.
+
+    The annotated row (client comment, collection date, title, score, contact
+    details) takes the new address and the reading done under it; the second
+    row is then deleted, both in one transaction. Refused, with nothing
+    written, when a row is missing, when both URLs are the same, when their
+    trailing identifiers differ, when the new row carries a client comment
+    (two annotations would have to be reconciled by a human) or when the
+    annotated row already holds read text (nothing read may be overwritten).
+
+    appliquer=False reports what would be done without writing: the default,
+    so that a merge is always a deliberate second call.
+    """
+    ancienne, nouvelle = clean_profile_url(url_annotee), clean_profile_url(url_nouvelle)
+    rapport = RapportFusion(FUSION_FAITE, ancienne, nouvelle)
+    lignes = {
+        row["url"]: dict(row)
+        for row in conn.execute(
+            "SELECT * FROM profils WHERE url IN (:a, :n)", {"a": ancienne, "n": nouvelle}
+        )
+    }
+
+    if ancienne == nouvelle:
+        rapport.statut = FUSION_MEME_URL
+    elif ancienne not in lignes or nouvelle not in lignes:
+        rapport.statut = FUSION_URL_INCONNUE
+    elif not identifiant_url(ancienne) or identifiant_url(ancienne) != identifiant_url(nouvelle):
+        rapport.statut = FUSION_IDENTIFIANTS_DIFFERENTS
+    elif str(lignes[nouvelle]["commentaire_client"] or "").strip():
+        rapport.statut = FUSION_NOUVELLE_ANNOTEE
+    elif any(
+        str(lignes[ancienne][c] or "").strip()
+        for c in ("texte_experience", "texte_infos", "texte_experience_complet", "texte_infos_complet")
+    ):
+        rapport.statut = FUSION_ANNOTEE_DEJA_LUE
+    if rapport.statut != FUSION_FAITE:
+        return rapport
+
+    rapport.colonnes_reprises = [
+        (c, str(lignes[ancienne][c]), str(lignes[nouvelle][c]))
+        for c in _COLONNES_FUSIONNEES
+        if lignes[ancienne][c] != lignes[nouvelle][c]
+    ]
+    if not appliquer:
+        return rapport
+
+    # The second row goes first: url is the primary key, the annotated row
+    # cannot take the new address while it is still in use.
+    affectations = ", ".join(f"{c} = :{c}" for c in _COLONNES_FUSIONNEES)
+    with conn:
+        conn.execute("DELETE FROM profils WHERE url = :url", {"url": nouvelle})
+        conn.execute(
+            f"UPDATE profils SET {affectations} WHERE url = :ancienne",
+            {**{c: lignes[nouvelle][c] for c in _COLONNES_FUSIONNEES}, "ancienne": ancienne},
+        )
+    return rapport
 
 
 def profils_a_enrichir(profils: list[dict[str, str]]) -> list[dict[str, str]]:
