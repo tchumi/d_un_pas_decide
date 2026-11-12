@@ -1806,3 +1806,7 @@ Reprise : `document/prompts_plans/prompt_POC-019-reprise.md`.
   `CLAUDE.md` mis à jour.
 - Export trié par date de collecte généré à la demande (`profils_magasin_par_date.xlsx`, lecture
   seule, code inchangé) ; le `.csv` intermédiaire n'est pas couvert par `.gitignore`.
+- **Mail envoyé le 12/11/2026** par l'utilisateur (version courte, Excel 181 lignes) ; étape 10
+  de POC-016 faite. **Suppression du texte annoncée au plus tard le 12/12/2026.** Prochain :
+  POC-016 étape 11 (`prompt_POC-016-etape11.md`), avant cette date. Réponses du client (3
+  décisions, annotation des 50) : ticket séparé, l'étape 11 n'en dépend pas.

@@ -6,6 +6,9 @@ Tu travailles dans le repo ProspectionLinkedIn avec Claude Code dans VS Code.
 > **26 colonnes** et 9 colonnes calculées (`proposition_contact`, `verdict_experience`… :
 > `Backlog.md`, POC-018, suite du 12/11) ; empreintes à relever, celles ci-dessous auront changé.
 
+> **Mail envoyé le 12/11/2026** (version courte, Excel 181 lignes joint) : suppression du texte
+> annoncée au client **au plus tard le 12/12/2026**. Le prérequis ci-dessous est rempli.
+>
 > **Mise à jour du 12/11/2026, soir** : POC-019 et POC-020 sont DONE. Le magasin compte **181
 > profils** (texte à supprimer pour les 181, pas seulement les 131 — corriger le critère « vidés
 > pour les 131 » ci-dessous en conséquence) ; empreintes de départ : magasin

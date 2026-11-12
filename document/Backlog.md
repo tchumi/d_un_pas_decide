@@ -2396,6 +2396,11 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   le mail l'annonce (au plus tard 30 jours après l'envoi, 181 profils) au lieu de la demander.
   Remplace « à confirmer par écrit par le client » (décision du 05/11). Prérequis de l'étape 11 :
   le mail est parti ; date limite = date d'envoi + 30 jours.
+- 12/11/2026 — **Mail envoyé** (étape 10) avec `profils_magasin.xlsx` (181 lignes) : suppression
+  du texte annoncée **au plus tard le 12/12/2026**, pour les 181 profils. Questions posées au
+  client : adopter la combinaison ; exceptions à sa grille (activité en parallèle, fonction
+  publique, aucun poste de coach lu) ; 3 désaccords sur lecture entière ; annotation proposée des
+  50 nouveaux profils (premier contrôle neuf).
 
 ---
 
