@@ -22,11 +22,19 @@ Objectif : honorer l'engagement de minimisation pris auprès du client (texte su
 POC-018 doivent survivre à la suppression du texte.
 
 Critère d'acceptation :
-* indicateurs figés en base **avant** toute suppression : les 8 colonnes de POC-018 (ou les
-  signaux dont elles dérivent, à trancher au plan), par une migration v5 avec plan validé et
-  sauvegarde datée (base + journal, MD5 vérifiés) ;
-* export : `colonnes_parcours` lit les indicateurs figés quand le texte n'existe plus ; contrôle :
-  les 131 lignes de l'export identiques avant et après la suppression (25 colonnes) ;
+* indicateurs figés en base **avant** toute suppression : les **9 colonnes calculées** de
+  l'export (`proposition_contact`, `verdict_experience`, motif et indicateurs de POC-018 ; ou les
+  signaux dont elles dérivent, à trancher au plan), pour les **181 profils**, par une migration v5
+  avec plan validé et sauvegarde datée (base + journal, MD5 vérifiés) ; le figeage a lieu à
+  l'étape 11 et pas avant (décision D3 : les règles peuvent encore changer après le retour du
+  client sur le mail) ;
+* **verrou dans le code** (ajouté le 12/11/2026, décision de l'utilisateur) : la fonction de
+  suppression **refuse** de vider le texte d'un profil lu dont les colonnes figées sont vides —
+  aucune perte possible par erreur de manipulation ; prouvé par test ;
+* export : `colonnes_parcours` lit les indicateurs figés quand le texte n'existe plus ; **contrôle
+  avant suppression** : l'export régénéré depuis les valeurs figées est identique, cellule par
+  cellule, à l'export calculé sur le texte (181 lignes, 26 colonnes) — sinon pas de suppression ;
+  même contrôle après la suppression ;
 * texte supprimé : `texte_experience`, `texte_infos`, `texte_experience_complet`,
   `texte_infos_complet` vidés pour les 131 profils ; dates de lecture conservées (à confirmer au
   plan) ; `commentaire_client` identiques (131) ; `integrity_check` ok ; `VACUUM` pour que le texte

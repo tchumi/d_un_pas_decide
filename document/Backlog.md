@@ -2378,6 +2378,14 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   verdict ne lit que l'« Expérience » (« Infos » n'entre dans aucune règle) — colonne renommée
   `verdict_experience` (POC-018). Exploiter « Infos » serait un changement de règles, à mesurer à
   part.
+- 12/11/2026 — **Étape 11, protections ajoutées au critère** (décision de l'utilisateur, après
+  le constat que verdict, motif, indicateurs et `proposition_contact` ne sont pas en base) :
+  figeage des **9 colonnes calculées** pour les 181 profils, à l'étape 11 et pas avant (D3 :
+  règles encore susceptibles de changer) ; **verrou dans le code** — la suppression refuse de
+  vider le texte d'un profil lu sans valeurs figées, prouvé par test ; **contrôle avant
+  suppression** — export depuis les valeurs figées identique cellule par cellule à l'export
+  calculé sur le texte, sinon pas de suppression. Jusque-là, le filet est le texte en base et les
+  sauvegardes datées (l'Excel n'est qu'une copie).
 
 ---
 
