@@ -38,8 +38,8 @@ document/
 ## État actuel
 
 - Branche active : `master` (base `master`)
-- **Dernière session** : POC-019 — `run_poc019`, paliers 1 et 2 (30 profils), doublon Levêque → POC-020 créé (12/11/2026)
-- **Prochain ticket actif** : POC-019 — palier 3 (21 profils), puis POC-020 et export (`document/prompts_plans/prompt_POC-019-reprise.md`)
+- **Dernière session** : POC-019 DONE (palier 3, export 181) et POC-020 DONE (fusion Levêque) (12/11/2026)
+- **Prochain ticket actif** : POC-016 étape 11, après envoi du mail et confirmation écrite du client (`document/prompts_plans/prompt_POC-016-etape11.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

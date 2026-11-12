@@ -1575,6 +1575,12 @@ exigera une visite de profil**, et l'ordre « scorer d'abord, visiter ensuite »
 sur le titre (seuil 60, zéro faux négatif sur le lot du 11/09), visiter, scorer ». À réinstruire
 après POC-016, pas avant.
 
+### Clôture du 12/11/2026 — absorbé par POC-019
+
+Décision du plan de POC-019 (validé le 12/11/2026) : l'email est abandonné depuis le 05/11 (0 sur
+30) ; l'idée « une session, une passe, aucune recherche refaite » est reprise par `run_poc019`
+(recherche → lecture du parcours → complément). Ticket clos sans code (DECIDED).
+
 
 ---
 
@@ -2618,6 +2624,12 @@ Sort de POC-010 (absorbé, ou gardé) à trancher au plan.
   cas sur 30 (fin d'adresse et nom). Décision de l'utilisateur : **fusion** (option 2), la
   lecture rattachée à la ligne annotée, dans un ticket séparé (**POC-020**) ; palier 3 porté à
   **21** pour atteindre 50 personnes distinctes (181 lignes après fusion).
+- 12/11/2026 — Palier 3 (21) : 3e lancement du jour, **au-delà de la limite de 2 par décision de
+  l'utilisateur** (sauvegarde suffixée `2026-11-13`, MD5 vérifiés). 21 collectés et lus, 4
+  complétés, sans blocage, aucun doublon ; **`france_historique` épuisée** (10 pages sur 10) :
+  un prochain lot devra venir des requêtes régionales, toujours non sollicitées.
+- 12/11/2026 — Lot clos : 50 personnes distinctes, 181 lignes après POC-020 ; export 181 lignes,
+  26 colonnes ; sur le lot, 9 « à contacter », 14 écartés par le titre, 27 par l'expérience.
 
 ---
 
@@ -2648,3 +2660,15 @@ cible n'existe pas) ; export `run_poc015` à 181 lignes ensuite.
 
 **Ordre** : après le palier 3 de POC-019, avant l'export final et l'envoi du mail. Aucun run
 LinkedIn.
+
+**Décisions** :
+- 12/11/2026 — Plan validé (`plan_POC-020.md`) : une ligne, la ligne annotée, sous la **nouvelle
+  URL** ; la seconde ligne **supprimée** (validé explicitement par l'utilisateur), en une
+  transaction. Reprises de la nouvelle ligne : `url` et les colonnes du parcours. Gardés de la
+  ligne annotée : annotation, date de collecte, `nom`, `titre`, **score 65**, catégorie,
+  justification, coordonnées — le client a annoté sur ce titre et ce score, le lot 1 sert de
+  réglage. `fusionner_profil` (aperçu par défaut) et `run_poc020 --appliquer`.
+- 12/11/2026 — Fusion appliquée : 182 → 181. Conséquence mesurée sur POC-016, lot 1 : verdict
+  estimé 22 contactés dont 13 (59 %, rappel 50 %) → **23 dont 14 (61 %, rappel 54 %)**, 0
+  indéterminé (Levêque : « bon », comme le client) ; combinaison inchangée (19 dont 14).
+- Aleth Merquiol et Michael HALO : aucune correspondance parmi les 50 nouveaux (constat seul).

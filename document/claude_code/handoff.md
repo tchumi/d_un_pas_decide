@@ -1755,3 +1755,43 @@ Reprise : `document/prompts_plans/prompt_POC-019-reprise.md`.
 
 - **POC-019**, palier 3 (21 profils, 1er lancement du 13/11), puis **POC-020**, puis export
   `run_poc015` (181 lignes). Prompt : `document/prompts_plans/prompt_POC-019-reprise.md`.
+
+## 32. POC-019 palier 3, POC-020 fusion Levêque, export 181 — POC-019 DONE (12/11/2026)
+
+- État vérifié avant : `master` propre, empreintes `8241b12e…4b07` / `3c528564…63aa` (= pause).
+- **Palier 3** (21, **3e lancement du 12/11, au-delà de la limite de 2, décision de
+  l'utilisateur**) ; sauvegarde `profils_avant_poc019_palier3_2026-11-13.db` + journal (suffixe
+  `13` prévu pour le lendemain, MD5 vérifiés) : 21 collectés et lus, 4 complétés, 0 vide, sans
+  blocage ; `france_historique` **épuisée** (10 pages sur 10), régions non lancées (plafond atteint).
+  Contrôle `mode=ro` : 161 → 182, 0 écart, 131 `commentaire_client` identiques, aucun doublon
+  (fin d'adresse ou nom normalisé, 21 contre 161). Script : scratchpad `controle_palier3.py`.
+- **POC-020** : plan `340e12d` ; code `3fc41fb` — `profile_store.identifiant_url`,
+  `fusionner_profil` (aperçu par défaut, refus sans écriture : ligne absente, même URL,
+  identifiants différents, nouvelle ligne annotée, ligne annotée déjà lue), `RapportFusion`,
+  `adapters/storage/run_poc020.py` (`--appliquer`) ; `tests/unit/test_fusion_profil.py` (+10).
+  Sauvegarde `profils_avant_poc020_fusion_2026-11-12.db` + journal (MD5 vérifiés par
+  l'utilisateur) ; fusion appliquée par l'agent (aucun navigateur) : 182 → 181 ; ligne conforme au
+  plan, 0 écart sur les 180 autres, 131 commentaires identiques, `integrity_check` ok, journal
+  inchangé. POC-016 lot 1 : verdict estimé 22/13 (59 %) → 23/14 (61 %), combinaison inchangée.
+- **Export** `run_poc015` : 181 lignes, 26 colonnes, `proposition_contact` toujours renseignée
+  (47 / 44 / 90 ; lot de 50 : 9 à contacter, 14 titre, 27 expérience), aucun texte brut ;
+  magasin inchangé par l'export. **Empreintes : magasin `1012be4c0e13e290908791f358fc8f87`,
+  journal `1004381645d669d476880667fee75e85`.**
+- **Mail** : nouveau brouillon `document/compte_rendu/2026 11 12 - brouillon mail Michel - verdict
+  estime et lot de 50 profils (a coller dans Outlook).txt` (gitignoré) : 181 profils, cas Levêque,
+  lot 1 à 61 %, section « 50 nouveaux profils », bons écartés 18, date de suppression `[JJ]` à
+  remplir à l'envoi (envoi + 30 jours). Envoi par l'utilisateur.
+- POC-010 → DECIDED (absorbé par POC-019).
+- Tests : **436 passed, 0 failed**.
+- Fichiers modifiés : `profile_store.py`, `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md`,
+  `prompt_POC-016-etape11.md` ; créés : `run_poc020.py`, `test_fusion_profil.py`,
+  `plan_POC-020.md`.
+- Sauvegardes avec texte brut à couvrir à l'étape 11 : `*_avant_poc019_palier3_2026-11-13.*`,
+  `*_avant_poc020_fusion_2026-11-12.*` ; copie scratchpad `copie.db` (session `e1b5138b…`).
+- Lancement de l'app : **non nécessaire** (pas d'UI ; `profile_store` gagne une fonction sans
+  autre appelant que `run_poc020`).
+
+### Prochain ticket
+
+- **POC-016 étape 11**, après envoi du mail et confirmation écrite du client sur la durée de
+  conservation. Prompt : `document/prompts_plans/prompt_POC-016-etape11.md`.

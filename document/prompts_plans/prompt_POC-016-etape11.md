@@ -6,6 +6,14 @@ Tu travailles dans le repo ProspectionLinkedIn avec Claude Code dans VS Code.
 > **26 colonnes** et 9 colonnes calculées (`proposition_contact`, `verdict_experience`… :
 > `Backlog.md`, POC-018, suite du 12/11) ; empreintes à relever, celles ci-dessous auront changé.
 
+> **Mise à jour du 12/11/2026, soir** : POC-019 et POC-020 sont DONE. Le magasin compte **181
+> profils** (texte à supprimer pour les 181, pas seulement les 131 — corriger le critère « vidés
+> pour les 131 » ci-dessous en conséquence) ; empreintes de départ : magasin
+> `1012be4c0e13e290908791f358fc8f87`, journal `1004381645d669d476880667fee75e85` ; **436 tests**.
+> Lire aussi `handoff.md` sections 31 et 32 (sauvegardes avec texte brut ajoutées à l'inventaire).
+> Mail : brouillon du 12/11 (`document/compte_rendu/2026 11 12 - …lot de 50 profils…`) ; date
+> limite = date d'envoi + 30 jours.
+
 Je viens de faire un /clear pour réduire le contexte. Tu dois reprendre proprement à partir de la
 documentation projet, mais sans relire tout le repository.
 
