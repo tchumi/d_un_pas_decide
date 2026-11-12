@@ -2696,3 +2696,61 @@ LinkedIn.
   estimé 22 contactés dont 13 (59 %, rappel 50 %) → **23 dont 14 (61 %, rappel 54 %)**, 0
   indéterminé (Levêque : « bon », comme le client) ; combinaison inchangée (19 dont 14).
 - Aleth Merquiol et Michael HALO : aucune correspondance parmi les 50 nouveaux (constat seul).
+
+---
+
+## POC-021 — Lot suivant de profils : collecte, lecture, mise à jour du magasin et export Excel
+
+**Objectif** : Collecter un nouveau lot de profils jamais vus et, dans la même passe LinkedIn,
+renseigner pour chacun toutes les colonnes que l'outil sait remplir (titre, score, catégorie,
+justification, lecture « Expérience » / « Infos », complément si la liste est tronquée), puis
+régénérer `profils_magasin.xlsx` (181 + N lignes, 26 colonnes).
+
+**Origine** : demande de l'utilisateur du 12/11/2026, après POC-019 (lot de 50) et la
+préparation de l'étape 11 de POC-016.
+
+**Constat** [Code, 12/11/2026] : aucun code nouveau n'est a priori nécessaire.
+- `run_poc019 --profils N` : recherche (requêtes actives de `config/requetes_recherche.json`,
+  `urls_connues`), score du titre dans la passe, `enregistrer_profils` + journal, lecture de la
+  page profil, complément (page de détail) des listes tronquées ; arrêt au premier blocage ;
+  `--reprise` sans recherche. Plafond `max_profils_par_run` = 25.
+- `run_poc015` (lecture seule) : export CSV + classeur, colonnes calculées comprises.
+- Gisement : `france_historique` **épuisée** (10 pages sur 10, 12/11) ; **7 régions actives
+  jamais lancées** (Bourgogne-Franche-Comté, Centre-Val de Loire, Corse, Normandie,
+  Nouvelle-Aquitaine, Pays de la Loire, PACA) ; les 6 autres ont servi au lot du 07/10.
+- `LOT_DEBUT = "2026-11-12"` (`run_poc019`) : `--reprise` couvre le lot de POC-019 et le nouveau ;
+  les profils déjà lus sont ignorés [Inférence, à vérifier au plan].
+
+**Colonnes non remplies par ce flux** : `commentaire_client` (annotation du client, ré-import
+`run_poc006`), `email` (abandonné le 05/11), `email_web` / `site_web` (enrichissement web
+`run_poc004`, hors passe LinkedIn : à trancher au plan).
+
+**Points à trancher au plan** :
+- Taille du lot (proposition : 50, comme POC-019) et paliers (10, 20, 20) ; 2 lancements par jour
+  au plus, arrêt au premier blocage (décisions du 05/11).
+- Ordre des régions et plafonds par requête (`max_profils`, `max_pages`) : le premier palier
+  mesure le gisement.
+- Doublons d'adresse (cas Levêque, POC-020) : contrôle après chaque palier par `identifiant_url`
+  et nom normalisé ; fusion par `run_poc020` si besoin.
+- Enrichissement web (`run_poc004`) inclus ou non.
+- **Ordre avec POC-016 étape 11** : collecter le lot **avant** la suppression du texte (au plus
+  tard le 08/12/2026) permet un seul passage figeage / contrôle / suppression ; un lot collecté
+  après remet du texte brut en base et exige une nouvelle suppression, avec un délai à fixer et à
+  annoncer au client par l'utilisateur.
+
+**Critères d'acceptation (proposés)** :
+- N profils nouveaux en base, disjoints des 181 ; 131 `commentaire_client` intacts ; aucune autre
+  ligne existante modifiée (contrôle `mode=ro` contre la sauvegarde après chaque palier).
+- Chacun scoré, lu dans la passe qui l'a collecté (date de lecture posée), complété si la liste
+  est tronquée ; arrêt propre au premier blocage, reprise sans recherche.
+- Sauvegarde datée du magasin et du journal avant chaque run réel (MD5 notés).
+- Export régénéré par `run_poc015` : 181 + N lignes, 26 colonnes, `proposition_contact` renseignée
+  pour les profils lus, aucun texte brut ; l'Excel envoyé le 12/11 copié avant d'être écrasé.
+- Avant la suppression de POC-016 : `run_poc016_suppression --figer` relancé (fige les seuls
+  nouveaux), contrôle 0 écart.
+- Runs LinkedIn **lancés par l'utilisateur**.
+
+**Dépend de** : POC-019 (`run_poc019`), POC-018 (export), POC-016 étape 11 (ordre).
+
+**Décisions** :
+- 12/11/2026 — Ticket créé à la demande de l'utilisateur (TODO).
