@@ -432,3 +432,38 @@ Décisions de l'utilisateur (11/11) : Ringenbach et Gaag à part ; la correction
 dans le magasin est dite au client. Minimisation : aucun texte de profil, noms seulement là où le
 client tranche. Aucun réglage ; `config/scoring_rules.json`, magasin et `commentaire_client`
 inchangés.
+
+## Étape 11 — Suppression du texte brut, indicateurs figés auparavant (validé le 12/11/2026)
+
+État vérifié avant : `master`, 436 tests collectés ; magasin `user_version` 4, 181 profils, 181
+lus, 34 complétés, 179 avec texte, 131 `commentaire_client`, 0 opposé ; empreintes magasin
+`1012be4c0e13e290908791f358fc8f87`, journal `1004381645d669d476880667fee75e85`. Mail parti le
+12/11/2026 : suppression au plus tard le **12/12/2026**.
+
+Constats : [Code] `proposition_contact` dérive du `score` (titre) et du verdict, les 8 autres
+colonnes calculées du texte seul ; `date_lecture_parcours` porte « lu » (`profils_a_lire`,
+`_est_lu`) ; `run_poc016_evaluation` donnerait 181 « indéterminé » sans le dire une fois le texte
+vidé ; `run_poc015` ne joint que `PARCOURS_COLUMNS`.
+
+Décisions de l'utilisateur (12/11, recommandations acceptées) :
+- **8 colonnes figées** (`verdict_experience`, `motif_verdict`, 5 indicateurs, `lecture`) ;
+  `proposition_contact` **recalculée** depuis `score` et le verdict figé (reste cohérente avec
+  `score_titre`).
+- Périmètre étendu à `run_poc015.py` (jointure) et `run_poc016_evaluation.py` (refus explicite de
+  mesurer sur texte supprimé ; chiffres publiés = référence).
+- Dates de lecture conservées ; `date_suppression_texte` trace la suppression.
+
+1. **Code** : migration v5 (`fige_*` ×8, `date_figeage`, `date_suppression_texte`, hors
+   `PROFILE_COLUMNS`) ; `figer_indicateurs` (jamais de réécriture) ; `supprimer_texte_parcours`
+   (verrou : profil lu sans valeurs figées refusé, tout ou rien) ; `colonnes_parcours` lit les
+   valeurs figées après suppression, erreur si texte supprimé sans valeurs figées ; script
+   `run_poc016_suppression` (`--figer`, `--controler`, `--supprimer [--appliquer]`). Tests.
+2. **Sauvegarde datée** base + journal (`_backup_prospection`), MD5 vérifiés.
+3. **Migration et figeage** des 181, **contrôle** : export depuis les valeurs figées = export
+   calculé sur le texte, cellule par cellule (181 × 26), sinon arrêt ; `mode=ro` contre la
+   sauvegarde : 0 écart hors colonnes v5, 131 commentaires identiques.
+4. **Suppression** (accord explicite) : 4 textes vidés, `VACUUM`, recherche d'octets du texte dans
+   le fichier, `integrity_check`, contrôle de l'export après ; nouvelle empreinte ; sauvegarde
+   sans texte.
+5. **Inventaire** des sauvegardes et copies contenant du texte brut, présenté à l'utilisateur, qui
+   les supprime lui-même.
