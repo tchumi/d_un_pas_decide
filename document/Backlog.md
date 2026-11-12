@@ -2392,6 +2392,10 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   suppression** — export depuis les valeurs figées identique cellule par cellule à l'export
   calculé sur le texte, sinon pas de suppression. Jusque-là, le filet est le texte en base et les
   sauvegardes datées (l'Excel n'est qu'une copie).
+- 12/11/2026 — **Suppression décidée par l'utilisateur, sans confirmation écrite du client** :
+  le mail l'annonce (au plus tard 30 jours après l'envoi, 181 profils) au lieu de la demander.
+  Remplace « à confirmer par écrit par le client » (décision du 05/11). Prérequis de l'étape 11 :
+  le mail est parti ; date limite = date d'envoi + 30 jours.
 
 ---
 

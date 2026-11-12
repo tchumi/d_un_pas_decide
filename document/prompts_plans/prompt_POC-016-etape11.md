@@ -18,8 +18,9 @@ Je viens de faire un /clear pour réduire le contexte. Tu dois reprendre proprem
 documentation projet, mais sans relire tout le repository.
 
 **Prérequis, à vérifier avec moi avant toute chose** : le mail de présentation (étape 10) est
-parti avec `profils_magasin.xlsx` (POC-018), et le client a confirmé **par écrit** la durée de
-conservation du texte. Sans cette confirmation, s'arrêter au diagnostic.
+parti avec `profils_magasin.xlsx` (POC-018). Aucune confirmation écrite du client n'est attendue :
+la suppression est décidée par l'utilisateur et annoncée dans le mail (12/11/2026) ; date limite =
+date d'envoi + 30 jours. Mail non parti → s'arrêter au diagnostic.
 
 ## Ticket à traiter
 
@@ -165,7 +166,7 @@ Ne modifie aucun fichier.
 
 Commence par :
 1. vérifier la branche et l'état Git ;
-2. me demander si le mail est parti et si la confirmation écrite du client est arrivée ;
+2. me demander si le mail est parti, et à quelle date ;
 3. lire les fichiers listés → résumer le ticket ;
 4. proposer un plan court ;
 5. attendre ma validation.

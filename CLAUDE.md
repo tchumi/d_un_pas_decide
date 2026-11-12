@@ -39,7 +39,7 @@ document/
 
 - Branche active : `master` (base `master`)
 - **Dernière session** : POC-019 DONE (palier 3, export 181) et POC-020 DONE (fusion Levêque) (12/11/2026)
-- **Prochain ticket actif** : POC-016 étape 11, après envoi du mail et confirmation écrite du client (`document/prompts_plans/prompt_POC-016-etape11.md`)
+- **Prochain ticket actif** : POC-016 étape 11, après envoi du mail (`document/prompts_plans/prompt_POC-016-etape11.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

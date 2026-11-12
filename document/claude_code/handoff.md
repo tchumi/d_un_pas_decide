@@ -1795,3 +1795,14 @@ Reprise : `document/prompts_plans/prompt_POC-019-reprise.md`.
 
 - **POC-016 étape 11**, après envoi du mail et confirmation écrite du client sur la durée de
   conservation. Prompt : `document/prompts_plans/prompt_POC-016-etape11.md`.
+
+### Complément du 12/11/2026 (soir)
+
+- Mail : version courte rédigée (`… lot de 50 profils - version courte (a coller dans Outlook).txt`,
+  gitignorée) ; point « durée de conservation » sorti des décisions, question finale retirée.
+- **Suppression du texte décidée par l'utilisateur** : annoncée dans le mail, sans confirmation
+  écrite du client (remplace la décision du 05/11). Prérequis de l'étape 11 : mail parti ; date
+  limite = date d'envoi + 30 jours. `prompt_POC-016-etape11.md`, `Backlog.md`, `task_list.md`,
+  `CLAUDE.md` mis à jour.
+- Export trié par date de collecte généré à la demande (`profils_magasin_par_date.xlsx`, lecture
+  seule, code inchangé) ; le `.csv` intermédiaire n'est pas couvert par `.gitignore`.
