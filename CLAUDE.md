@@ -38,8 +38,8 @@ document/
 ## État actuel
 
 - Branche active : `master` (base `master`)
-- **Dernière session** : POC-019 DONE (palier 3, export 181) et POC-020 DONE (fusion Levêque) (12/11/2026)
-- **Prochain ticket actif** : POC-016 étape 11, suppression du texte au plus tard le 12/12/2026 (`document/prompts_plans/prompt_POC-016-etape11.md`)
+- **Dernière session** : POC-016 étape 11, indicateurs figés (migration v5), suppression en attente (12/11/2026)
+- **Prochain ticket actif** : POC-016 étape 11, suppression du texte après réponse du client, au plus tard le 08/12/2026 (`document/prompts_plans/prompt_POC-016-etape11-suppression.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

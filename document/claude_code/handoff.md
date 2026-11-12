@@ -1810,3 +1810,57 @@ Reprise : `document/prompts_plans/prompt_POC-019-reprise.md`.
   de POC-016 faite. **Suppression du texte annoncée au plus tard le 12/12/2026.** Prochain :
   POC-016 étape 11 (`prompt_POC-016-etape11.md`), avant cette date. Réponses du client (3
   décisions, annotation des 50) : ticket séparé, l'étape 11 n'en dépend pas.
+
+## 33. POC-016 — Étape 11 préparée : migration v5, indicateurs figés ; suppression en attente (12/11/2026)
+
+**Ticket non terminé.** Tout est prêt pour supprimer le texte ; la suppression est **différée par
+l'utilisateur** jusqu'à la réponse du client au mail (règles susceptibles de changer, D3), au plus
+tard le **08/12/2026** (échéance annoncée au client : 12/12/2026).
+
+- État vérifié avant : `master`, 436 tests, empreintes `1012be4c…7f87` / `10043816…5e85`, mail
+  parti le 12/11 (documenté).
+- Plan validé et commité (`c79e9ec`, `plan_POC-016.md`, étape 11). Décisions : 8 colonnes figées,
+  `proposition_contact` **recalculée** (score + verdict figé) ; périmètre étendu à `run_poc015`
+  et `run_poc016_evaluation` ; dates de lecture conservées.
+- **Code** (`0f591f7`) :
+  - `profile_store.py` : `SCHEMA_VERSION = 5`, `INDICATEURS_FIGES`, `INDICATEURS_FIGES_COLUMNS`
+    (`fige_*` ×8, `date_figeage`, `date_suppression_texte`), `TEXTE_PARCOURS_COLUMNS` ;
+    `figer_indicateurs` (une seule fois, profil lu, verdict non vide) ;
+    `supprimer_texte_parcours` (aperçu par défaut, verrou tout ou rien, une transaction,
+    `RapportSuppression`).
+  - `csv_export.py` : `indicateurs_du_texte`, `colonnes_parcours(…, depuis_figes)` (valeurs figées
+    après suppression, `IndicateursIndisponibles` sinon), paramètre passé par
+    `export_profiles_to_csv`.
+  - `run_poc015.py` : jointure des colonnes figées. `run_poc016_evaluation.py` : refus explicite
+    de mesurer sur texte supprimé (`textes_supprimes`).
+  - `run_poc016_suppression.py` (nouveau) : `--figer`, `--controler`, `--supprimer [--appliquer]`.
+- **Tests** : 454 passed, 0 failed (+18 : migration v5, figeage, verrou, suppression, export
+  figé = export texte, erreur sans valeurs figées, script de bout en bout avec VACUUM et
+  recherche d'octets, classeur après suppression). 5 tests de migration ajustés à v5.
+- **Appliqué au magasin** (par l'agent, aucun navigateur) : sauvegarde
+  `_backup_prospection/profils_avant_poc016_suppression_2026-11-12.db` + journal (MD5 =
+  originaux) ; `--figer` : 181 figés ; `--controler` : **0 cellule divergente, 181 × 26** ;
+  `mode=ro` contre la sauvegarde : 0 écart hors v5, 131 commentaires identiques, `user_version`
+  5, `integrity_check` ok ; journal inchangé. Export régénéré dans le scratchpad : identique à
+  `profils_magasin.csv` envoyé. `--supprimer` (aperçu) : 181 à vider, 0 refus.
+  **Empreinte : `c627a943ebb8b880aa03d0f5975cea1f`** (texte toujours présent).
+- **Inventaire des fichiers contenant du texte brut** (suppression par l'utilisateur, après la
+  suppression en base) : 13 bases de `_backup_prospection` (`*_lecture_run2…6`,
+  `*_migration_v4`, `*_correction_edouard`, `*_complement_run1`, `*_poc019_palier1…3`,
+  `*_poc020_fusion`, `*_poc016_suppression`) ; `copie.db` (scratchpad session `e1b5138b…`) ;
+  `tests/temp/poc016_releve_*.html` (12 dumps). Vérifiés sans texte : journaux, CSV des
+  sauvegardes, sorties du scratchpad, comptes rendus, historique git. Hors ticket, signalés :
+  `debug_poc005/` (2 pages LinkedIn HTML du 08/07), `browser_profile/` (non inspecté).
+- Fichiers modifiés : `profile_store.py`, `csv_export.py`, `run_poc015.py`,
+  `run_poc016_evaluation.py`, `test_profile_store.py`, `test_csv_export.py`, `plan_POC-016.md`,
+  `Backlog.md`, `task_list.md`, `handoff.md`, `CLAUDE.md` ; créés : `run_poc016_suppression.py`,
+  `test_run_poc016_suppression.py`, `prompt_POC-016-etape11-suppression.md`.
+- Lancement de l'app : **oui au sens de la règle** (modules modifiés, schéma v5) ; pas d'UI,
+  `run_poc015` exécuté sur le magasin v5 (export identique à celui envoyé).
+
+### Prochain ticket
+
+- **POC-016 étape 11, suppression** : après la réponse du client, au plus tard le 08/12/2026.
+  Prompt : `document/prompts_plans/prompt_POC-016-etape11-suppression.md`.
+- Réponses du client (3 décisions, annotation des 50) : ticket séparé ; si elles changent les
+  règles, les traiter **avant** la suppression et re-figer.

@@ -2401,6 +2401,21 @@ aux profils au seuil 60 ou plus, la visite n'aurait écarté **aucun** bon profi
   client : adopter la combinaison ; exceptions à sa grille (activité en parallèle, fonction
   publique, aucun poste de coach lu) ; 3 désaccords sur lecture entière ; annotation proposée des
   50 nouveaux profils (premier contrôle neuf).
+- 12/11/2026 — **Étape 11, préparation faite, suppression en attente** (plan
+  `plan_POC-016.md`, étape 11). Migration v5 : 8 indicateurs figés (`fige_verdict_experience`,
+  `fige_motif_verdict`, 5 indicateurs, `fige_lecture`), `date_figeage`, `date_suppression_texte`,
+  hors `PROFILE_COLUMNS` et hors exports. **`proposition_contact` non figée** : recalculée à
+  l'export depuis `score` et le verdict figé (décision de l'utilisateur, cohérence avec
+  `score_titre` si le titre est re-scoré). Verrou : `supprimer_texte_parcours` refuse tout le lot
+  si un profil lu n'est pas figé ou si une URL est inconnue. Dates de lecture conservées (« lu »).
+  Après suppression : l'export lit les valeurs figées ; `run_poc016_evaluation` refuse de mesurer
+  (chiffres publiés = référence). Figeage appliqué aux 181 profils, contrôle 0 écart sur 181 × 26.
+- 12/11/2026 — **Suppression différée** (décision de l'utilisateur) : attendre la réponse du
+  client au mail, ses retours pouvant changer les règles (D3) ; au plus tard le **08/12/2026**,
+  marge avant l'échéance annoncée du 12/12. Si les règles changent : re-figer sur décision
+  explicite (fonction à ajouter : `figer_indicateurs` refuse de réécrire), contrôler, puis
+  supprimer. Les fichiers contenant du texte brut sont supprimés par l'utilisateur après la
+  suppression en base et la sauvegarde sans texte.
 
 ---
 

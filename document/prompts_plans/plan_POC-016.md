@@ -467,3 +467,8 @@ Décisions de l'utilisateur (12/11, recommandations acceptées) :
    sans texte.
 5. **Inventaire** des sauvegardes et copies contenant du texte brut, présenté à l'utilisateur, qui
    les supprime lui-même.
+
+Réalisé le 12/11/2026 : étapes 1 à 3 et 5 (code `0f591f7`, sauvegarde, v5 + figeage des 181,
+contrôle 0 écart, inventaire). **Étape 4 (suppression) différée par l'utilisateur** : attendre la
+réponse du client au mail (règles susceptibles de changer, D3), au plus tard le 08/12/2026. Si les
+règles changent avant : re-figeage explicite à ajouter, contrôle, puis suppression.
