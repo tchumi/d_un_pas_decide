@@ -113,7 +113,7 @@ def test_aller_retour_rend_les_memes_dictionnaires_que_le_csv(tmp_path):
     assert lire_xlsx(xlsx) == _lire_csv(csv_source)
 
 
-def test_entete_du_xlsx_est_les_25_colonnes_dans_l_ordre(tmp_path):
+def test_entete_du_xlsx_est_les_26_colonnes_dans_l_ordre(tmp_path):
     csv_source = _ecrire_csv(tmp_path)
     xlsx = tmp_path / "profils_magasin.xlsx"
 
@@ -122,7 +122,7 @@ def test_entete_du_xlsx_est_les_25_colonnes_dans_l_ordre(tmp_path):
     feuille = load_workbook(xlsx, read_only=True).worksheets[0]
     entete = [c.value for c in next(feuille.iter_rows(max_row=1))]
     assert entete == PROFILE_CSV_FIELDS
-    assert len(entete) == 25
+    assert len(entete) == 26
 
 
 # --- 3-4. What Excel does to the values ----------------------------------
@@ -156,7 +156,7 @@ def test_types_natifs_excel_sont_ramenes_en_texte(tmp_path):
         None,                                # email_web
         None,                                # site_web
         "coach_business",                    # categorie
-        75.0,                                # score, retyped as a float by Excel
+        75.0,                                # score_titre, retyped as a float by Excel
         "cible_business (+10)",              # justification
         "avis client",                       # commentaire_client
         *[None] * len(COLONNES_PARCOURS),    # POC-018 career columns
@@ -170,7 +170,7 @@ def test_types_natifs_excel_sont_ramenes_en_texte(tmp_path):
 
     relue = lire_xlsx(xlsx)[0]
 
-    assert relue["score"] == "75"          # not "75.0"
+    assert relue["score_titre"] == "75"    # not "75.0"
     assert relue["date_collecte"] == "2026-08-26"  # not a serial, not 26/08/2026
     assert relue["ne_plus_traiter"] == "0"
     assert relue["date_visite_email"] == "2026-08-28"
@@ -405,6 +405,11 @@ def test_le_rapport_annonce_les_statuts_tranches_et_refuses(capsys):
 # --- POC-015: the derived departement column and the return trip ---------
 
 
+def _avec_score(entete):
+    """A header as sent before 12/11/2026: the title's score was named "score"."""
+    return ["score" if c == "score_titre" else c for c in entete]
+
+
 def _profils_localises():
     """PROFILS_REELS with locations in the three-part form LinkedIn mostly gives."""
     strasbourg = dict(PROFILS_REELS[0], localisation="Strasbourg, Grand Est, France")
@@ -474,8 +479,8 @@ def test_ancien_classeur_sans_departement_est_accepte_et_signale(tmp_path, capsy
     """A workbook delivered before POC-015 must come back: accepted, and said so."""
     profils = _profils_localises()
     # The 16-column header of September: no derived column at all.
-    ancien_entete = [c for c in PROFILE_CSV_FIELDS if c not in DERIVED_CSV_FIELDS]
-    assert len(ancien_entete) == 16
+    ancien_entete = _avec_score([c for c in PROFILE_CSV_FIELDS if c not in DERIVED_CSV_FIELDS])
+    assert len(ancien_entete) == 16 and "score" in ancien_entete
     lignes = [
         [dict(p, commentaire_client="mauvais profil")[c] for c in ancien_entete] for p in profils
     ]
@@ -498,6 +503,8 @@ def test_ancien_classeur_sans_departement_est_accepte_et_signale(tmp_path, capsy
     # The trace carries the current header, the missing column left blank.
     assert list(_lire_csv(trace)[0]) == PROFILE_CSV_FIELDS
     assert {ligne["departement"] for ligne in _lire_csv(trace)} == {""}
+    # The old "score" column is read back under its current name.
+    assert [ligne["score_titre"] for ligne in _lire_csv(trace)] == [p["score"] for p in profils]
 
 
 def test_classeur_au_format_courant_n_est_pas_annonce_comme_ancien(tmp_path, capsys):
@@ -563,7 +570,7 @@ def test_aucun_texte_brut_du_parcours_dans_le_classeur(tmp_path):
     feuille = load_workbook(xlsx).worksheets[0]
     cellules = [str(c.value or "") for rang in feuille.iter_rows() for c in rang]
     assert not any(m in v for v in cellules for m in ("Zorglub", "Xyzzy", "Plugh", "texte_"))
-    assert lire_xlsx(xlsx)[0]["verdict_estime"] == "excellent"
+    assert lire_xlsx(xlsx)[0]["verdict_experience"] == "excellent"
 
 
 def test_colonnes_calculees_retapees_ne_sont_jamais_ecrites_en_base(tmp_path):
@@ -608,8 +615,8 @@ def test_colonnes_calculees_retapees_ne_sont_jamais_ecrites_en_base(tmp_path):
 def test_classeur_d_avant_poc018_est_accepte_et_signale(tmp_path, capsys):
     """The 17-column workbook of 07/10 (departement, no career column) comes back."""
     profils = _profils_localises()
-    entete_17 = [c for c in PROFILE_CSV_FIELDS if c not in COLONNES_PARCOURS]
-    assert len(entete_17) == 17 and "departement" in entete_17
+    entete_17 = _avec_score([c for c in PROFILE_CSV_FIELDS if c not in COLONNES_PARCOURS])
+    assert len(entete_17) == 17 and "departement" in entete_17 and "score" in entete_17
     lignes = [
         [dict(p, departement="", commentaire_client="bon profil").get(c, "") for c in entete_17]
         for p in profils
@@ -626,9 +633,19 @@ def test_classeur_d_avant_poc018_est_accepte_et_signale(tmp_path, capsys):
         conn.close()
 
     assert "Ancien format reconnu" in sortie
-    assert "verdict_estime" in sortie
+    assert "verdict_experience" in sortie
     assert len(rapport.commentaires_ajoutes) == len(profils)
     assert list(_lire_csv(trace)[0]) == PROFILE_CSV_FIELDS
+    assert [ligne["score_titre"] for ligne in _lire_csv(trace)] == [p["score"] for p in profils]
+
+
+def test_en_tete_courant_avec_l_ancien_nom_score_reste_refuse(tmp_path):
+    """Only the exact historical headers carry "score": a 26-column one with it is refused."""
+    entete = _avec_score(PROFILE_CSV_FIELDS)
+    xlsx = _forger_xlsx(tmp_path / "melange.xlsx", [["x"] * len(entete)], entete=entete)
+
+    with pytest.raises(EnteteXlsxInvalide, match="score_titre"):
+        lire_xlsx(xlsx)
 
 
 def test_ancien_format_sans_une_colonne_calculee_seulement_reste_refuse(tmp_path):
@@ -649,5 +666,5 @@ def test_export_d_un_csv_a_17_colonnes_est_refuse(tmp_path):
         writer.writeheader()
         writer.writerows(PROFILS_REELS)
 
-    with pytest.raises(EnteteXlsxInvalide, match="verdict_estime"):
+    with pytest.raises(EnteteXlsxInvalide, match="verdict_experience"):
         convertir_csv_en_xlsx(csv_perime, tmp_path / "perime17.xlsx")

@@ -44,6 +44,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 
 from source.backend.adapters.storage.csv_export import (
+    CHAMPS_RENOMMES,
     COLONNES_PARCOURS,
     DERIVED_CSV_FIELDS,
     PROFILE_CSV_FIELDS,
@@ -56,13 +57,22 @@ EXPORT_XLSX = Path("./profils_magasin.xlsx")
 # client retypes stays a string instead of becoming a date or a number.
 _FORMAT_TEXTE = "@"
 
+
+def _nom_d_origine(colonne: str) -> str:
+    """The name a renamed column had in the workbooks sent before 12/11/2026."""
+    return CHAMPS_RENOMMES.get(colonne, colonne)
+
+
 # Headers of the workbooks delivered before the current one, accepted on the
 # return trip only: before POC-018 (17 columns, no career columns) and before
-# POC-015 (16 columns, no derived column at all).
+# POC-015 (16 columns, no derived column at all). Both carry "score", the
+# name the title's score had before it was exported as score_titre.
 _ENTETES_HISTORIQUES = (
-    [c for c in PROFILE_CSV_FIELDS if c not in COLONNES_PARCOURS],
-    [c for c in PROFILE_CSV_FIELDS if c not in DERIVED_CSV_FIELDS],
+    [_nom_d_origine(c) for c in PROFILE_CSV_FIELDS if c not in COLONNES_PARCOURS],
+    [_nom_d_origine(c) for c in PROFILE_CSV_FIELDS if c not in DERIVED_CSV_FIELDS],
 )
+# Read back under the current name, so that every row speaks PROFILE_CSV_FIELDS.
+_NOM_ACTUEL = {ancien: actuel for actuel, ancien in CHAMPS_RENOMMES.items()}
 
 
 class EnteteXlsxInvalide(ValueError):
@@ -177,6 +187,7 @@ def lire_xlsx(xlsx_path: Path) -> list[dict[str, str]]:
         while entete and not entete[-1]:
             entete.pop()
         _valider_entete(entete, xlsx_path, accepter_sans_derivees=True)
+        entete = [_NOM_ACTUEL.get(c, c) for c in entete]
 
         profils: list[dict[str, str]] = []
         for brute in lignes:

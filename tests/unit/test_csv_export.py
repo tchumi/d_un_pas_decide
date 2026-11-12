@@ -96,7 +96,7 @@ def test_export_writes_scoring_columns(tmp_path):
 
     assert reader.fieldnames == PROFILE_CSV_FIELDS
     assert rows[0]["categorie"] == "coach_business_indifferencie"
-    assert rows[0]["score"] == "85"
+    assert rows[0]["score_titre"] == "85"
     assert rows[0]["justification"].startswith("base_coach +20")
     # Filled in by the client, blank when we export.
     assert rows[0]["commentaire_client"] == ""
@@ -119,7 +119,7 @@ def test_export_defaults_missing_scoring_columns_to_empty_string(tmp_path):
         rows = list(csv.DictReader(f))
 
     assert rows[0]["categorie"] == ""
-    assert rows[0]["score"] == ""
+    assert rows[0]["score_titre"] == ""
     assert rows[0]["justification"] == ""
     assert rows[0]["commentaire_client"] == ""
 
@@ -392,8 +392,9 @@ def _exporter(tmp_path, profils):
 
 def test_colonnes_parcours_suivent_commentaire_client_dans_l_ordre():
     debut = PROFILE_CSV_FIELDS.index("commentaire_client") + 1
-    assert PROFILE_CSV_FIELDS[debut : debut + 8] == [
-        "verdict_estime",
+    assert PROFILE_CSV_FIELDS[debut : debut + 9] == [
+        "proposition_contact",
+        "verdict_experience",
         "motif_verdict",
         "coach_business_en_cours",
         "anciennete_coach",
@@ -402,15 +403,25 @@ def test_colonnes_parcours_suivent_commentaire_client_dans_l_ordre():
         "ancien_dirigeant_prive",
         "lecture",
     ]
-    assert len(PROFILE_CSV_FIELDS) == 25
+    assert len(PROFILE_CSV_FIELDS) == 26
     assert set(COLONNES_PARCOURS) <= set(DERIVED_CSV_FIELDS)
+
+
+def test_score_du_titre_exporte_sous_le_nom_score_titre(tmp_path):
+    """12/11/2026: the store keeps "score", the file names it after the title."""
+    assert "score" not in PROFILE_CSV_FIELDS
+    assert PROFILE_CSV_FIELDS.index("score_titre") == PROFILE_CSV_FIELDS.index("categorie") + 1
+    # Rows of an earlier export, passed back, keep their score.
+    _, lignes, _ = _exporter(tmp_path, [{"nom": "X", "score_titre": "70"}])
+    assert lignes[0]["score_titre"] == "70"
 
 
 def test_ancien_dirigeant_prive_donne_excellent_et_ses_indicateurs(tmp_path):
     _, lignes, _ = _exporter(tmp_path, [_profil_lu(_EXPERIENCE_DIRIGEANT)])
 
     assert {c: lignes[0][c] for c in COLONNES_PARCOURS} == {
-        "verdict_estime": "excellent",
+        "proposition_contact": "",  # no title score given: nothing to start from
+        "verdict_experience": "excellent",
         "motif_verdict": "ancien dirigeant privé",
         "coach_business_en_cours": "oui",
         "anciennete_coach": "5,8",
@@ -425,7 +436,7 @@ def test_fonction_publique_sur_liste_tronquee_donne_mauvais_lecture_partielle(tm
     _, lignes, _ = _exporter(tmp_path, [_profil_lu(_EXPERIENCE_FONCTIONNAIRE)])
 
     ligne = lignes[0]
-    assert ligne["verdict_estime"] == "mauvais"
+    assert ligne["verdict_experience"] == "mauvais"
     assert ligne["motif_verdict"] == "fonction publique"
     assert ligne["fonction_publique"] == "oui"
     assert ligne["anciennete_coach"] == "1,5"
@@ -435,7 +446,7 @@ def test_fonction_publique_sur_liste_tronquee_donne_mauvais_lecture_partielle(tm
 def test_bon_sans_motif_est_explique(tmp_path):
     _, lignes, _ = _exporter(tmp_path, [_profil_lu(_EXPERIENCE_COACH)])
 
-    assert lignes[0]["verdict_estime"] == "bon"
+    assert lignes[0]["verdict_experience"] == "bon"
     assert lignes[0]["motif_verdict"] == "aucun critère négatif"
 
 
@@ -448,7 +459,7 @@ def test_le_complement_de_lecture_l_emporte_comme_dans_la_mesure(tmp_path):
     )
     _, lignes, _ = _exporter(tmp_path, [profil])
 
-    assert lignes[0]["verdict_estime"] == "bon"
+    assert lignes[0]["verdict_experience"] == "bon"
     assert lignes[0]["lecture"] == "entière"
 
 
@@ -456,7 +467,7 @@ def test_page_vide_est_indeterminee_sans_oui_ni_non(tmp_path):
     _, lignes, _ = _exporter(tmp_path, [_profil_lu("", texte_infos="")])
 
     ligne = lignes[0]
-    assert ligne["verdict_estime"] == "indéterminé"
+    assert ligne["verdict_experience"] == "indéterminé"
     assert ligne["motif_verdict"] == "aucun poste lu"
     assert ligne["lecture"] == "page vide"
     for colonne in (
@@ -481,13 +492,13 @@ def test_profil_non_lu_ou_sans_texte_fourni_laisse_les_colonnes_vides(tmp_path):
 def test_valeurs_recues_pour_les_colonnes_calculees_sont_recalculees(tmp_path):
     """A cell retyped in a returned workbook must not survive a re-export."""
     profil = _profil_lu(
-        _EXPERIENCE_DIRIGEANT, verdict_estime="mauvais", fonction_publique="oui"
+        _EXPERIENCE_DIRIGEANT, verdict_experience="mauvais", fonction_publique="oui"
     )
-    _, lignes, _ = _exporter(tmp_path, [profil, {"nom": "X", "verdict_estime": "bon"}])
+    _, lignes, _ = _exporter(tmp_path, [profil, {"nom": "X", "verdict_experience": "bon"}])
 
-    assert lignes[0]["verdict_estime"] == "excellent"
+    assert lignes[0]["verdict_experience"] == "excellent"
     assert lignes[0]["fonction_publique"] == "non"
-    assert lignes[1]["verdict_estime"] == ""
+    assert lignes[1]["verdict_experience"] == ""
 
 
 def test_aucun_texte_brut_du_parcours_dans_le_csv(tmp_path):
@@ -531,8 +542,79 @@ def test_verdict_exporte_egal_a_celui_de_la_mesure(tmp_path):
     }
     assert len(mesure) == len(profils)
     exporte = {
-        l["url"]: evaluation._VERDICT_DU_PARCOURS[l["verdict_estime"]] for l in lignes
+        l["url"]: evaluation._VERDICT_DU_PARCOURS[l["verdict_experience"]] for l in lignes
     }
     assert exporte == mesure
     assert {"excellent", "mauvais", "bon", "indetermine"} <= set(mesure.values())
-    assert colonnes_parcours(profils[0])["verdict_estime"] == parcours.EXCELLENT
+    assert colonnes_parcours(profils[0])["verdict_experience"] == parcours.EXCELLENT
+
+
+# --- 12/11/2026: proposition_contact, the title then the Experience verdict ---
+
+_EXPERIENCE_SANS_COACH = (
+    "Expérience\nDirecteur commercial\nSociété Industrie Xyzzy · CDI\n"
+    "janv. 2019 - aujourd'hui · 5 ans 10 mois"
+)
+
+
+def _regles():
+    from source.backend.core.profile_scoring import charger_regles
+
+    return charger_regles()
+
+
+def _profil_note(experience, score, categorie="coach_business_indifferencie", **autres):
+    return _profil_lu(experience, score=str(score), categorie=categorie, **autres)
+
+
+def test_proposition_contact_suit_la_combinaison_du_mail(tmp_path):
+    regles = _regles()
+    seuil = regles.seuil_profil_interessant
+    cas = {
+        "a": (_profil_note(_EXPERIENCE_DIRIGEANT, seuil), "excellent", "à contacter"),
+        "b": (_profil_note(_EXPERIENCE_COACH, seuil + 20), "bon", "à contacter"),
+        "c": (_profil_note(_EXPERIENCE_DIRIGEANT, seuil - 1), "excellent", "écarté par le titre"),
+        "d": (
+            _profil_note(_EXPERIENCE_DIRIGEANT, 90, categorie=regles.categorie_exclusion),
+            "excellent",
+            "écarté par le titre",
+        ),
+        "e": (_profil_note(_EXPERIENCE_FONCTIONNAIRE, seuil), "mauvais", "écarté par l'expérience"),
+        "f": (_profil_note(_EXPERIENCE_SANS_COACH, seuil), "rien à voir", "écarté par l'expérience"),
+        # Nothing read: the Experience removes nobody, the title's choice stands.
+        "g": (_profil_note("", seuil, texte_infos=""), "indéterminé", "à contacter"),
+    }
+    profils = [dict(p, url=f"https://www.linkedin.com/in/{k}") for k, (p, _, _) in cas.items()]
+    _, lignes, _ = _exporter(tmp_path, profils)
+
+    obtenu = {l["url"].rsplit("/", 1)[1]: (l["verdict_experience"], l["proposition_contact"]) for l in lignes}
+    assert obtenu == {k: (verdict, proposition) for k, (_, verdict, proposition) in cas.items()}
+
+
+def test_proposition_contact_vide_si_profil_non_lu_ou_sans_score(tmp_path):
+    non_lu = {"nom": "Jean", "url": "https://www.linkedin.com/in/jean", "score": "90"}
+    sans_score = _profil_lu(_EXPERIENCE_COACH, url="https://www.linkedin.com/in/sans-score")
+    _, lignes, _ = _exporter(tmp_path, [non_lu, sans_score])
+
+    assert [l["proposition_contact"] for l in lignes] == ["", ""]
+    assert lignes[1]["verdict_experience"] == "bon"
+
+
+def test_proposition_contact_retenue_comme_selectionner_profils_interessants():
+    """Same title selection as the measure and the enrichment step, not a copy of it."""
+    from source.backend.core.profile_scoring import selectionner_profils_interessants
+
+    regles = _regles()
+    for score in (0, regles.seuil_profil_interessant - 1, regles.seuil_profil_interessant, 100):
+        profil = _profil_note(_EXPERIENCE_COACH, score)
+        retenu = bool(selectionner_profils_interessants([profil], regles=regles))
+        attendu = "à contacter" if retenu else "écarté par le titre"
+        assert colonnes_parcours(profil, regles)["proposition_contact"] == attendu
+
+
+def test_proposer_contact_ne_depend_que_du_titre_et_du_verdict():
+    assert parcours.proposer_contact(False, parcours.EXCELLENT) == parcours.ECARTE_PAR_LE_TITRE
+    assert parcours.proposer_contact(True, parcours.MAUVAIS) == parcours.ECARTE_PAR_L_EXPERIENCE
+    assert parcours.proposer_contact(True, parcours.RIEN_A_VOIR) == parcours.ECARTE_PAR_L_EXPERIENCE
+    for verdict in (parcours.EXCELLENT, parcours.BON, parcours.INDETERMINE):
+        assert parcours.proposer_contact(True, verdict) == parcours.A_CONTACTER

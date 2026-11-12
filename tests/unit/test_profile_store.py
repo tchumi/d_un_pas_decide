@@ -4,6 +4,7 @@ import sqlite3
 import pytest
 
 from source.backend.adapters.storage.csv_export import (
+    CHAMPS_RENOMMES,
     DERIVED_CSV_FIELDS,
     PROFILE_CSV_FIELDS,
     export_profiles_to_csv,
@@ -72,7 +73,11 @@ def test_colonnes_du_magasin_alignees_sur_l_export_csv():
     # The CSV is a view of the store: a column added on one side without the
     # other would silently drop data at export time. The derived columns
     # (POC-015) are computed at export and deliberately absent from the store.
-    stockees = [c for c in PROFILE_CSV_FIELDS if c not in DERIVED_CSV_FIELDS]
+    # A column exported under another name (score -> score_titre) maps back
+    # through CHAMPS_RENOMMES.
+    stockees = [
+        CHAMPS_RENOMMES.get(c, c) for c in PROFILE_CSV_FIELDS if c not in DERIVED_CSV_FIELDS
+    ]
     assert PROFILE_COLUMNS == stockees
 
 
@@ -305,7 +310,7 @@ def test_aller_retour_complet_du_retour_client(conn, tmp_path):
     final = {ligne["url"]: ligne for ligne in lire_csv(export)}
     assert final[URL_MARIE]["commentaire_client"] == "exactement le profil recherche"
     assert final[URL_JEAN]["commentaire_client"] == ""
-    assert final[URL_MARIE]["score"] != ""
+    assert final[URL_MARIE]["score_titre"] != ""
 
 
 # --- POC-009 : migration de schema, marqueurs de reliquat, statut de validation ---

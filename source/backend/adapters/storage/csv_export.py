@@ -9,6 +9,11 @@ from pathlib import Path
 
 from source.backend.core import parcours
 from source.backend.core.departement import deriver_departement
+from source.backend.core.profile_scoring import (
+    ReglesScoring,
+    charger_regles,
+    selectionner_profils_interessants,
+)
 
 # Email added in POC-002 (visited from the individual profile page); blank
 # when the profile doesn't display it publicly.
@@ -40,8 +45,14 @@ from source.backend.core.departement import deriver_departement
 # (decision D3) and the raw text never leaves the store: only these indicator
 # cells are written. A caller that passes no career text (run_poc001, 003,
 # 004) gets them blank - "not computed", never a made-up "non".
+# Renamed on 12/11/2026, before any workbook carrying them was sent: the
+# verdict rests on the Experience section alone (About feeds no rule), hence
+# verdict_experience; proposition_contact is the combination recommended in the
+# mail of 11/11/2026 (title threshold, then the Experience verdict removes the
+# bad and unrelated profiles) - a proposal, the client has not adopted it.
 COLONNES_PARCOURS = [
-    "verdict_estime",
+    "proposition_contact",
+    "verdict_experience",
     "motif_verdict",
     "coach_business_en_cours",
     "anciennete_coach",
@@ -62,7 +73,7 @@ PROFILE_CSV_FIELDS = [
     "email_web",
     "site_web",
     "categorie",
-    "score",
+    "score_titre",
     "justification",
     "commentaire_client",
     *COLONNES_PARCOURS,
@@ -81,6 +92,11 @@ PROFILE_CSV_FIELDS = [
 # disk untouched (CLAUDE.md rule 3), they simply stop being written.
 EXPORT_CSV = Path("./profils_magasin.csv")
 
+# Exported name -> store column, where they differ (12/11/2026). The store keeps
+# "score" (no migration); the file says it is the title's score, so that it is
+# not read as an overall rating next to verdict_experience.
+CHAMPS_RENOMMES = {"score_titre": "score"}
+
 
 def _oui_non(valeur: bool) -> str:
     return "oui" if valeur else "non"
@@ -92,15 +108,32 @@ def _annees(mois: int) -> str:
     return texte.removesuffix(",0")
 
 
-def colonnes_parcours(profil: dict[str, str]) -> dict[str, str]:
+def _est_lu(profil: dict[str, str]) -> bool:
+    return bool(str(profil.get("date_lecture_parcours") or "").strip())
+
+
+def _proposition_contact(
+    profil: dict[str, str], verdict: str, regles: ReglesScoring | None
+) -> str:
+    """Blank when the profile has no title score to start from."""
+    if not str(profil.get("score") or "").strip():
+        return ""
+    retenu = bool(selectionner_profils_interessants([profil], regles=regles or charger_regles()))
+    return parcours.proposer_contact(retenu, verdict)
+
+
+def colonnes_parcours(
+    profil: dict[str, str], regles: ReglesScoring | None = None
+) -> dict[str, str]:
     """The POC-018 indicator cells of one profile, blank when it was not read.
 
     Computed from the same text as the measure (complement included), so the
     workbook shows the verdict run_poc016_evaluation measured. A profile with
     no position read is "indéterminé": its yes / no cells stay blank rather
-    than claim "non" on a page that showed nothing.
+    than claim "non" on a page that showed nothing. The title selection behind
+    proposition_contact uses `regles`, loaded from the JSON file when omitted.
     """
-    if not str(profil.get("date_lecture_parcours") or "").strip():
+    if not _est_lu(profil):
         return dict.fromkeys(COLONNES_PARCOURS, "")
 
     signaux = parcours.deriver_signaux(*parcours.textes_du_parcours(profil))
@@ -116,7 +149,8 @@ def colonnes_parcours(profil: dict[str, str]) -> dict[str, str]:
         lecture = "entière"
 
     cellules = {
-        "verdict_estime": estime.verdict,
+        "proposition_contact": _proposition_contact(profil, estime.verdict, regles),
+        "verdict_experience": estime.verdict,
         "motif_verdict": motif,
         "lecture": lecture,
         "coach_business_en_cours": "",
@@ -138,22 +172,34 @@ def colonnes_parcours(profil: dict[str, str]) -> dict[str, str]:
     return cellules
 
 
-def export_profiles_to_csv(profiles: list[dict[str, str]], output_path: Path) -> None:
+def export_profiles_to_csv(
+    profiles: list[dict[str, str]], output_path: Path, regles: ReglesScoring | None = None
+) -> None:
     """Write extracted profiles to a CSV file with the expected field set.
 
     Derived columns are always recomputed, whatever the incoming dict carries:
     a value edited in a returned workbook must not survive a re-export as if
     it were derived. Each row is built on PROFILE_CSV_FIELDS only, so the raw
-    career text a caller passes in can never reach the file.
+    career text a caller passes in can never reach the file. The scoring rules
+    are loaded once, and only when some profile was read.
     """
+    if regles is None and any(_est_lu(p) for p in profiles):
+        regles = charger_regles()
     lignes = []
     for profil in profiles:
         derivees = {
             "departement": deriver_departement(profil.get("localisation")),
-            **colonnes_parcours(profil),
+            **colonnes_parcours(profil, regles),
         }
+        # A renamed column is read under its store name, or under its exported
+        # name when the caller passes back rows of an earlier export.
         lignes.append(
-            {champ: derivees.get(champ, profil.get(champ, "")) for champ in PROFILE_CSV_FIELDS}
+            {
+                champ: derivees.get(
+                    champ, profil.get(CHAMPS_RENOMMES.get(champ, champ), profil.get(champ, ""))
+                )
+                for champ in PROFILE_CSV_FIELDS
+            }
         )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", newline="", encoding="utf-8") as f:

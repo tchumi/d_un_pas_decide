@@ -36,6 +36,7 @@ from source.backend.adapters.storage.profile_store import (
 )
 from source.backend.adapters.storage.xlsx_export import EXPORT_XLSX, convertir_csv_en_xlsx
 from source.backend.core.departement import deriver_departement
+from source.backend.core.profile_scoring import charger_regles
 
 
 def lister_profils_lecture_seule(db_path: Path | str = DEFAULT_DB_PATH) -> list[dict[str, str]]:
@@ -61,8 +62,14 @@ def lister_profils_lecture_seule(db_path: Path | str = DEFAULT_DB_PATH) -> list[
 
 
 def compter_verdicts(profils: list[dict[str, str]]) -> Counter:
-    """Profiles per estimated verdict, as written in the workbook (blank: not read)."""
-    return Counter(colonnes_parcours(p)["verdict_estime"] for p in profils)
+    """Profiles per Experience verdict, as written in the workbook (blank: not read)."""
+    return Counter(colonnes_parcours(p)["verdict_experience"] for p in profils)
+
+
+def compter_propositions(profils: list[dict[str, str]]) -> Counter:
+    """Profiles per contact proposal, as written in the workbook (blank: not read)."""
+    regles = charger_regles()
+    return Counter(colonnes_parcours(p, regles)["proposition_contact"] for p in profils)
 
 
 def compter_rattachements(profils: list[dict[str, str]]) -> tuple[Counter, Counter]:
@@ -111,9 +118,12 @@ def main(
         print(f"  {nombre:>3}  {localisation!r}")
 
     # POC-018: the estimated verdict as the workbook shows it, never stored (D3).
-    print("\nVerdict estime (calcule a l'export, jamais stocke) :")
+    print("\nVerdict de l'experience (calcule a l'export, jamais stocke) :")
     for verdict, nombre in sorted(compter_verdicts(profils).items()):
         print(f"  {nombre:>3}  {verdict or '(profil non lu)'}")
+    print("\nProposition de contact (titre puis experience, calculee a l'export) :")
+    for proposition, nombre in sorted(compter_propositions(profils).items()):
+        print(f"  {nombre:>3}  {proposition or '(profil non lu)'}")
 
 
 if __name__ == "__main__":

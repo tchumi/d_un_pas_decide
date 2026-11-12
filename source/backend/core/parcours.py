@@ -539,6 +539,26 @@ def textes_du_parcours(profil: dict[str, str], avec_complement: bool = True) -> 
     )
 
 
+A_CONTACTER = "à contacter"
+ECARTE_PAR_LE_TITRE = "écarté par le titre"
+ECARTE_PAR_L_EXPERIENCE = "écarté par l'expérience"
+
+
+def proposer_contact(retenu_par_titre: bool, verdict: str) -> str:
+    """The combination recommended to the client (mail of 11/11/2026).
+
+    The profiles the title keeps, minus those the Experience reading judges
+    bad or unrelated. An undetermined verdict (nothing read) removes nobody:
+    the title's choice stands. A proposal, not a decision: the client has not
+    adopted it yet.
+    """
+    if not retenu_par_titre:
+        return ECARTE_PAR_LE_TITRE
+    if verdict in (MAUVAIS, RIEN_A_VOIR):
+        return ECARTE_PAR_L_EXPERIENCE
+    return A_CONTACTER
+
+
 def estimer_verdict(signaux: SignauxParcours) -> VerdictEstime:
     """The client's grid, negative criteria first (plan_POC-016.md, 05/11/2026).
 
