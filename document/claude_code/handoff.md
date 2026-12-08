@@ -1864,3 +1864,55 @@ tard le **08/12/2026** (échéance annoncée au client : 12/12/2026).
   Prompt : `document/prompts_plans/prompt_POC-016-etape11-suppression.md`.
 - Réponses du client (3 décisions, annotation des 50) : ticket séparé ; si elles changent les
   règles, les traiter **avant** la suppression et re-figer.
+
+## 34. POC-021 — Lot accéléré avant la suppression du texte : 75/100 (08/12/2026)
+
+**Ticket non terminé.** Reste le lancement 4, puis la clôture et la suppression du texte
+(POC-016 étape 11) **au plus tard le 11/12/2026** (échéance annoncée au client : 12/12).
+
+- **Point du 08/12** : pas de réponse du client au mail du 12/11. État vérifié avant tout :
+  `master`, empreintes inchangées (`c627a943…` / `10043816…`), `--controler` 0 écart sur
+  181 × 26. Le prompt de POC-016 prévoyait la suppression ce jour ; l'utilisateur choisit de
+  faire POC-021 **avant** (un seul passage figeage / contrôle / suppression), en accélérant.
+  [Code] Une seconde suppression après coup demanderait d'adapter `controler` : il force
+  l'export depuis le texte et lève `IndicateursIndisponibles` sur un profil déjà vidé.
+- **Plan** (`9a54076`, `plan_POC-021.md`) : 100 profils, lancements de 25, jusqu'à 3 par jour,
+  sans enrichissement web ; collecte close le 10/12 au soir au plus tard, suppression le 11/12
+  quel que soit l'état du lot.
+- **Code** : `f3b3b9f` — `france_historique` désactivée (épuisée, 10 pages chargées pour rien à
+  chaque lancement), `LOT_DEBUT` = `2026-12-08` (`--reprise` ne touche plus les 181 figés) ;
+  `bef2e94` et `3692473` — Bourgogne-Franche-Comté et Centre-Val de Loire désactivées (épuisées
+  sur leurs 3 pages). Actives : Corse, Normandie, Nouvelle-Aquitaine, Pays de la Loire, PACA.
+- **Excel envoyé le 12/11 copié** : `_backup_prospection/profils_magasin_envoye_client_2026-11-12.xlsx`
+  (`567862ee…7cc4`) et `.csv` (`d60dd56c…56d2`).
+- **Lancements** (08/12, lancés par l'utilisateur, aucun blocage) :
+  - 1 : Bourgogne-Franche-Comté 25 (3 pages) ; 25 lus, 1 complété. → `6b40694c…` / `858b2115…`
+  - 2 : Bourgogne-Franche-Comté 2 (3 pages, épuisée), Centre-Val de Loire 23 ; 25 lus,
+    8 complétés. → `c7655092…` / `42a5f7f3…`
+  - 3 : Centre-Val de Loire 6 (épuisée), Corse 19 (2 pages sur 3, 7 annoncées) ; 25 lus,
+    4 complétés. → **`4dc864ba5a6180b64dfd5479aafea96a` / `862be1f4afbca63d46376dc85ad4853c`**
+- **Contrôle après chaque lancement** (`mode=ro` contre la sauvegarde d'avant) : 0 ligne
+  disparue, 0 cellule modifiée sur les existants, 131 `commentaire_client` identiques,
+  `user_version` 5, `integrity_check` ok ; nouveaux : datés du 08/12, scorés, lus, 0 vide,
+  0 figé, 0 nom ou titre vide ; doublons (`identifiant_url` + nom normalisé) : 0. Noms abrégés
+  (Bertrand D., Céline F., Laure L.) : aucun jumeau prénom + initiale. Script :
+  `controle_poc021.py` dans le scratchpad de la session (à recréer si perdu : les contrôles
+  ci-dessus, contre la sauvegarde passée en argument).
+- **Magasin : 256 profils** (181 + 75), 75 lus, 13 complétés.
+- Observations : dans la sortie, un nom listé deux fois sous « -> » = sa seconde visite pour le
+  complément (1 ↔ 1, 8 ↔ 8, 4 ↔ 4), pas un doublon [Inférence]. Philippe Rimassa : Expérience
+  36 caractères (lecture très courte, verdict probablement indéterminé) [Inférence].
+- **Sauvegardes** (toutes avec texte brut, à ajouter à l'inventaire de l'étape 11) :
+  `_backup_prospection/{profils,journal_collecte}_avant_poc021_lancement{1,2,3,4}_2026-12-08.*` ;
+  celle du lancement 4 est déjà prise (= état actuel).
+- Tests : 454 passed, 0 failed (inchangé ; `test_requetes_recherche` relancé après chaque
+  désactivation).
+- Lancement de l'app : **non nécessaire** (pas d'UI ; une constante et la configuration).
+
+### Prochain ticket
+
+- **POC-021, lancement 4 et clôture** : `run_poc019 --profils 25` (Corse page 3, puis
+  Normandie), contrôle ; puis `run_poc015` (256 + N lignes), `run_poc016_suppression --figer`
+  (nouveaux seuls), `--controler` 0 écart ; POC-021 DONE.
+- **Puis POC-016 étape 11, suppression du texte**, au plus tard le **11/12/2026**.
+  Prompt : `document/prompts_plans/prompt_POC-021-cloture.md`.

@@ -38,8 +38,8 @@ document/
 ## État actuel
 
 - Branche active : `master` (base `master`)
-- **Dernière session** : POC-016 étape 11, indicateurs figés (migration v5), suppression en attente (12/11/2026)
-- **Prochain ticket actif** : POC-016 étape 11, suppression du texte après réponse du client, au plus tard le 08/12/2026 (`document/prompts_plans/prompt_POC-016-etape11-suppression.md`)
+- **Dernière session** : POC-021, lot accéléré, 3 lancements sur 4 faits avant la suppression du texte (08/12/2026)
+- **Prochain ticket actif** : POC-021 lancement 4 et clôture, puis suppression du texte (POC-016 étape 11) au plus tard le 11/12/2026 (`document/prompts_plans/prompt_POC-021-cloture.md`)
 
 Ces deux lignes sont les **seules** informations volatiles de ce fichier : elles se mettent à
 jour en fin de session (voir « Obligation de fin de session »). Tout le reste — statuts,

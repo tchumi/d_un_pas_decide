@@ -2754,3 +2754,19 @@ préparation de l'étape 11 de POC-016.
 
 **Décisions** :
 - 12/11/2026 — Ticket créé à la demande de l'utilisateur (TODO).
+- 08/12/2026 — Pas de réponse du client au mail du 12/11. L'utilisateur choisit de faire POC-021
+  **avant** la suppression du texte de POC-016 (un seul passage figeage / contrôle / suppression),
+  en accélérant : le client ne semble plus intéressé, l'utilisateur juge avoir peu à perdre.
+  Finalité de la collecte signalée par l'agent, décision de l'utilisateur en connaissance de cause.
+- 08/12/2026 — Lot de **100** profils, lancements de **25** dès le départ (pas de paliers 10/20),
+  jusqu'à **3 lancements par jour** (au-delà de la règle des 2 du 05/11) ; arrêt au premier
+  blocage maintenu, pas de relance le même jour après un blocage.
+- 08/12/2026 — **Enrichissement web exclu.**
+- 08/12/2026 — Calendrier : collecte au plus tard le 10/12 au soir ; **le 11/12, export, figeage,
+  contrôle et suppression du texte, quel que soit l'état du lot** (un profil non lu n'a pas de
+  texte). Échéance client 12/12 non négociable.
+- 08/12/2026 — `france_historique` désactivée (épuisée : 10 pages chargées pour rien à chaque
+  lancement) ; une région épuisée sur ses 3 pages est désactivée au fil des lancements
+  (Bourgogne-Franche-Comté, Centre-Val de Loire le 08/12).
+- 08/12/2026 — `LOT_DEBUT` = 2026-12-08 : `--reprise` ne touche plus les 181 profils figés
+  (un complément y modifierait le texte et casserait le contrôle avant suppression).
