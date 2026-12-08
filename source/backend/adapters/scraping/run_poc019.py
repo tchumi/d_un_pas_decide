@@ -13,7 +13,7 @@ A block page stops the pass at once, in any phase: nothing more is loaded.
 Everything already collected or read stays in the store. --reprise resumes
 without searching: it reads the batch's profiles still unread, then
 completes the ones due. The batch is every profile collected from
-LOT_DEBUT on, so a resumption never touches the 131 earlier profiles.
+LOT_DEBUT on, so a resumption never touches the earlier profiles.
 
 Usage:
     python -m source.backend.adapters.scraping.run_poc019 --profils 10
@@ -71,10 +71,11 @@ from source.backend.core.requetes_recherche import Requete, charger_requetes
 
 PROFILE_DIR = Path("./browser_profile")
 
-# First collection day of the POC-019 batch: every profile collected from
-# this date on belongs to it (the 131 earlier ones were collected up to
-# 07/10/2026). It bounds --reprise, so a resumption never revisits them.
-LOT_DEBUT = "2026-11-12"
+# First collection day of the current batch (POC-021): every profile
+# collected from this date on belongs to it. It bounds --reprise, so a
+# resumption never revisits the 181 earlier profiles, whose indicators are
+# frozen (POC-016 step 11): completing one would change its text.
+LOT_DEBUT = "2026-12-08"
 
 # Pause between two phases of the pass (search -> reading -> complement),
 # in seconds: as long as the one between two searches in run_poc001.
