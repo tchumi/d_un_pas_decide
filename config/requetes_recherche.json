@@ -45,7 +45,7 @@
       },
       "max_pages": 3,
       "provisoire": true,
-      "active": true
+      "active": false
     },
     {
       "id": "region_bretagne",
